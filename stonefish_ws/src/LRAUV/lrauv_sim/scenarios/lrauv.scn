@@ -74,11 +74,11 @@
 		<!--   THRUSTERS   -->
 		<!-- TBack -->
 		<actuator name="ThrusterLFU" type="thruster">
-			<origin rpy="0.0 ${-90*pi/180} 0.0" xyz="-1.38952 0.0 0.0"/>
+			<origin rpy="0.0 0.0 0.0" xyz="-1.38952 0.0 0.0"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
-			<propeller diameter="0.08" right="true">
+			<propeller diameter="0.177" right="true">
 				<mesh filename="lrauv/mesh/Propeller.obj" scale="1.0"/>
-				<material name="Neutral"/>
+				<material name="Aluminium"/>
 				<look name="propeller"/>
 			</propeller>
 		    <rotor_dynamics type="first_order">
@@ -101,7 +101,7 @@
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
-			<origin xyz="-1.008 0.0 -0.099091" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<origin xyz="-1.008 0.0 -0.099091" rpy="0.0 ${10.5*pi/180} 0.0"/>
 			<link name="base_link"/>
 		</actuator>
 		<!-- Down -->	
@@ -113,7 +113,7 @@
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
-			<origin xyz="-1.008 0.0 0.099091" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<origin xyz="-1.008 0.0 0.099091" rpy="${180*pi/180} ${-10.5*pi/180} 0.0"/>
 			<link name="base_link"/>
 		</actuator>
 		<!-- Left -->	
@@ -125,7 +125,7 @@
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
-			<origin xyz="-1.008 -0.098123 0.0" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<origin xyz="-1.008 -0.098123 0.0" rpy="${-90*pi/180} 0.0 ${-10.5*pi/180}"/>
 			<link name="base_link"/>
 		</actuator>
 		<!-- Right -->	
@@ -137,7 +137,7 @@
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
-			<origin xyz="-1.008 0.098123 0.0" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<origin xyz="-1.008 0.098123 0.0" rpy="${90*pi/180} 0.0 ${10.5*pi/180}"/>
 			<link name="base_link"/>
 		</actuator>
 
