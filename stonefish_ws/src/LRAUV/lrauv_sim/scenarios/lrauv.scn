@@ -1,0 +1,227 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<robot name="lrauv" fixed="false" self_collisions="false">
+
+		<base_link name="base_link" type="compound" physics="submerged">
+
+			<external_part name="Body" type="model" physics="submerged" buoyant="false">
+				<visual>
+					<mesh filename="lrauv/mesh/Body.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</visual>
+				<physical>
+					<mesh filename="lrauv/mesh/phy/Body_phy.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</physical>
+				<material name="Aluminium"/>
+				<look name="lrauv_body"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</external_part>
+
+			<external_part name="Nose" type="model" physics="submerged" buoyant="false">
+				<visual>
+					<mesh filename="lrauv/mesh/Nose.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</visual>
+				<physical>
+					<mesh filename="lrauv/mesh/phy/Nose_phy.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</physical>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</external_part>
+
+			<external_part name="Back" type="model" physics="submerged" buoyant="false">
+				<visual>
+					<mesh filename="lrauv/mesh/Back_Antenna.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</visual>
+				<physical>
+					<mesh filename="lrauv/mesh/phy/Back_phy.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</physical>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</external_part>
+
+			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.14" height="0.75"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part> 
+			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.14" height="0.4"/>
+				<origin rpy="0.0 1.57 0.0" xyz="-0.6 0.0 0.0"/>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part> 
+			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.14" height="0.25"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.65 0.0 0.0"/>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part> 
+
+		</base_link>
+		
+		<!--   THRUSTERS   -->
+		<!-- TBack -->
+		<actuator name="ThrusterLFU" type="thruster">
+			<origin rpy="0.0 ${-90*pi/180} 0.0" xyz="-1.38952 0.0 0.0"/>
+    		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
+			<propeller diameter="0.08" right="true">
+				<mesh filename="lrauv/mesh/Propeller.obj" scale="1.0"/>
+				<material name="Neutral"/>
+				<look name="propeller"/>
+			</propeller>
+		    <rotor_dynamics type="first_order">
+				<time_constant value="0.2"/>
+		    </rotor_dynamics>
+		    <thrust_model type="fluid_dynamics">
+				<thrust_coeff forward="0.9" reverse="0.9"/>
+				<torque_coeff value="0.015"/>
+		    </thrust_model>
+			<link name="base_link"/>
+		</actuator>
+
+		<!--   RUDDER   -->
+		<!-- Up -->	
+		<actuator name="RudderU" type="rudder">
+			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<visual>
+				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			</visual>
+			<origin xyz="-1.008 0.0 -0.099091" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<link name="base_link"/>
+		</actuator>
+		<!-- Down -->	
+		<actuator name="RudderD" type="rudder">
+			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<visual>
+				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			</visual>
+			<origin xyz="-1.008 0.0 0.099091" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<link name="base_link"/>
+		</actuator>
+		<!-- Left -->	
+		<actuator name="RudderL" type="rudder">
+			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<visual>
+				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			</visual>
+			<origin xyz="-1.008 -0.098123 0.0" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<link name="base_link"/>
+		</actuator>
+		<!-- Right -->	
+		<actuator name="RudderR" type="rudder">
+			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<visual>
+				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
+				<material name="Aluminium"/>
+				<look name="lrauv_red"/>
+				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			</visual>
+			<origin xyz="-1.008 0.098123 0.0" rpy="0.0 0.0 ${-90*pi/180}"/>
+			<link name="base_link"/>
+		</actuator>
+
+		<!--   SENSORS   -->
+
+		<!--   GROUND TRUTH ODOMETRY   -->
+		<sensor name="Odometry" type="odometry" rate="10.0">
+			<link name="base_link"/>
+			<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			<ros_publisher topic="/lrauv/navigator/odometry"/>
+		</sensor>
+
+		<!--   Link Sensors -->
+
+		<!-- <sensor name="dvl" type="dvl" rate="5.0">
+			<link name="base_link"/>
+			<origin rpy="0.0 ${pi} ${pi}" xyz="-0.26 0.0 0.162"/>
+			<specs beam_angle="22.5"/>
+			<range velocity="9.0 9.0 9.0" altitude_min="0.05" altitude_max="40.0"/>
+			<noise velocity="0.0015" altitude="0.001"/>
+			<visual filename="lrauv/mesh/dvl.obj" scale="1.0" look="black"/>
+			<ros_publisher topic="/lrauv/navigator/dvl" altitude_topic="/lrauv/navigator/altitude"/>
+		</sensor> -->
+               
+		<!-- <sensor name="INS" rate="100.0" type="ins">
+			<output_frame rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			<noise angular_velocity="0.00001745" linear_acceleration="0.00005"/>
+			<external_sensors dvl="dvl" gps="gps" pressure="pressure"/>
+			<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			<link name="base_link"/>
+		    <ros_publisher topic="/lrauv/navigator/ins"/>
+		</sensor> -->
+
+		<!-- <sensor name="GPS" type="gps" rate="1.0">
+			<link name="base_link"/>
+			<origin rpy="0.0 0.0 0.0" xyz="0 0 -0.74"/>
+			<noise ned_position="0.5"/>
+			<ros_publisher topic="/lrauv/navigator/gps"/>
+		</sensor> -->
+
+		<sensor name="IMU" rate="10.0" type="imu">
+			<link name="base_link"/>
+			<range angular_velocity="10.0 10.0 5.0" linear_acceleration="10.0"/>
+			<noise angle="0.1 0.1 0.5" angular_velocity="0.05" yaw_drift="0.001" linear_acceleration="0.1"/>
+			<history samples="1"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			<ros_publisher topic="/lrauv/navigator/imu"/>
+		</sensor>
+
+		<!-- <sensor name="Compass" rate="1.0" type="compass">
+			<link name="base_link"/>
+			<noise heading="0.1"/>
+			<history samples="1"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			<ros_publisher topic="/lrauv/navigator/compass"/>
+		</sensor> -->
+
+		<sensor name="Pressure" rate="1.0" type="pressure">
+			<link name="base_link"/>
+			<range pressure="1000000.0"/>
+			<noise pressure="0.1"/>
+			<history samples="1"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+			<ros_publisher topic="/lrauv/navigator/pressure"/>
+		</sensor>
+
+		<!--   Robot Location   -->
+		<world_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 2.0"/>
+
+		<!--   ROS SUBSCRIBERS / PUBLISHER THRUST/FORCES   -->
+		<ros_subscriber thrusters="/lrauv/controller/thruster_setpoints_sim" forces="/lrauv/controller/thruster_manager/input_stamped"/>
+		<ros_publisher thrusters="/lrauv/controller/thruster_state" forces="/lrauv/controller/thruster_manager/output"/>
+		
+		<!--   ROS SUBSCRIBERS / PUBLISHER RUDDERS  -->		
+		<ros_subscriber rudders="/lrauv/controller/rudder_setpoints_sim" forces="/lrauv/controller/rudder_manager/input_stamped"/>
+		<ros_publisher rudders="/lrauv/controller/rudder_state" forces="/lrauv/controller/rudder_manager/output"/>
+
+		<!--   ROS SERVO TOPICS  -->
+    	<ros_joint_subscriber joint_name="Base_LightL" topic="/lrauv/servo/lightL" control_mode="position"/>
+   		<ros_joint_subscriber joint_name="Base_LightR" topic="/lrauv/servo/lightR" control_mode="position"/>
+		
+		<!--   Enable Odometry  -->
+		<ros_base_link_transforms publish="true"/>
+	
+	</robot>
+
+</scenario>
