@@ -63,7 +63,7 @@
 			</internal_part> 
 			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.14" height="0.25"/>
-				<origin rpy="0.0 1.57 0.0" xyz="0.65 0.0 0.0"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.6 0.0 0.0"/>
 				<material name="Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
@@ -94,7 +94,8 @@
 		<!--   RUDDER   -->
 		<!-- Up -->	
 		<actuator name="RudderU" type="rudder">
-			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
+			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
 				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
 				<material name="Aluminium"/>
@@ -106,19 +107,21 @@
 		</actuator>
 		<!-- Down -->	
 		<actuator name="RudderD" type="rudder">
-			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
+			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
 				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
 				<material name="Aluminium"/>
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
-			<origin xyz="-1.008 0.0 0.099091" rpy="${180*pi/180} ${-10.5*pi/180} 0.0"/>
+			<origin xyz="-1.008 0.0 0.099091" rpy="0.0 ${(180-10.5)*pi/180} 0.0"/>
 			<link name="base_link"/>
 		</actuator>
 		<!-- Left -->	
 		<actuator name="RudderL" type="rudder">
-			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
+			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
 				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
 				<material name="Aluminium"/>
@@ -130,7 +133,8 @@
 		</actuator>
 		<!-- Right -->	
 		<actuator name="RudderR" type="rudder">
-			<specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/>
+			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
+			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
 				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
 				<material name="Aluminium"/>
@@ -207,17 +211,11 @@
 		<!--   Robot Location   -->
 		<world_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 2.0"/>
 
-		<!--   ROS SUBSCRIBERS / PUBLISHER THRUST/FORCES   -->
-		<ros_subscriber thrusters="/lrauv/controller/thruster_setpoints_sim" forces="/lrauv/controller/thruster_manager/input_stamped"/>
-		<ros_publisher thrusters="/lrauv/controller/thruster_state" forces="/lrauv/controller/thruster_manager/output"/>
-		
-		<!--   ROS SUBSCRIBERS / PUBLISHER RUDDERS  -->		
-		<ros_subscriber rudders="/lrauv/controller/rudder_setpoints_sim" forces="/lrauv/controller/rudder_manager/input_stamped"/>
-		<ros_publisher rudders="/lrauv/controller/rudder_state" forces="/lrauv/controller/rudder_manager/output"/>
-
-		<!--   ROS SERVO TOPICS  -->
-    	<ros_joint_subscriber joint_name="Base_LightL" topic="/lrauv/servo/lightL" control_mode="position"/>
-   		<ros_joint_subscriber joint_name="Base_LightR" topic="/lrauv/servo/lightR" control_mode="position"/>
+		<!--   ROS SUBSCRIBER / PUBLISHER: THRUSTERS + RUDDERS (must share one tag) -->
+		<ros_subscriber thrusters="/lrauv/controller/thruster_setpoints_sim"
+						rudders="/lrauv/controller/rudder_setpoints_sim"/>
+		<ros_publisher  thrusters="/lrauv/controller/thruster_state"
+						rudders="/lrauv/controller/rudder_state"/>
 		
 		<!--   Enable Odometry  -->
 		<ros_base_link_transforms publish="true"/>
