@@ -11,7 +11,7 @@
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Body_phy.obj" scale="1.0"/>
+					<mesh filename="lrauv/mesh/phy/Body_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
 				<material name="Aluminium"/>
@@ -25,7 +25,7 @@
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Nose_phy.obj" scale="1.0"/>
+					<mesh filename="lrauv/mesh/phy/Nose_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
 				<material name="Aluminium"/>
@@ -39,7 +39,7 @@
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Back_phy.obj" scale="1.0"/>
+					<mesh filename="lrauv/mesh/phy/Back_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
 				<material name="Aluminium"/>
@@ -47,27 +47,41 @@
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
-			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.14" height="0.75"/>
+			<internal_part name="Foam_Body" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.12" height="0.5"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
 				<material name="Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
-			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.14" height="0.4"/>
+			<internal_part name="Foam_Back" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.12" height="0.2"/>
 				<origin rpy="0.0 1.57 0.0" xyz="-0.6 0.0 0.0"/>
 				<material name="Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
-			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.14" height="0.25"/>
-				<origin rpy="0.0 1.57 0.0" xyz="0.6 0.0 0.0"/>
+			<internal_part name="Foam_Nose" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.12" height="0.2"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.4 0.0 0.0"/>
 				<material name="Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
+
+			<!-- <internal_part name="Ballast" type="model" physics="submerged" buoyant="true">
+				<visual>
+					<mesh filename="lrauv/mesh/phy/Ballast.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</visual>
+				<physical>
+					<mesh filename="lrauv/mesh/phy/Ballast.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</physical>
+				<material name="Ballast"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part>  -->
 
 		</base_link>
 		

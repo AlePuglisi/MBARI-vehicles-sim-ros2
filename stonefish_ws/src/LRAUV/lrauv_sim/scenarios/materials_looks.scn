@@ -5,11 +5,11 @@
 		<!-- Neutral Material -->
 		<material name="Neutral" density="1000.0" restitution="0.5"/>
 		<!-- Buoyancy Foam -->
-		<material name="Foam" density="60.0" restitution="0.3"/>
+		<material name="Foam" density="100.0" restitution="0.3"/>
 		<!-- Fake Buoyancy Foam -->
 		<material name="InternalFoam" density="40.0" restitution="0.3"/>
 		<!-- LRAUV Frame-->
-		<material name="Aluminium" density="500.0" restitution="0.75"/>
+		<material name="Aluminium" density="550.0" restitution="0.75"/>
 		<!-- Ballast for Balance Buoyancy -->
 		<material name="Ballast" density="408.0" restitution="0.75"/>
 
