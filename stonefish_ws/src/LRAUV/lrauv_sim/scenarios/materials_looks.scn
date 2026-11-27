@@ -5,13 +5,13 @@
 		<!-- Neutral Material -->
 		<material name="Neutral" density="1000.0" restitution="0.5"/>
 		<!-- Buoyancy Foam -->
-		<material name="Foam" density="100.0" restitution="0.3"/>
+		<material name="Foam" density="50.0" restitution="0.3"/>
 		<!-- Fake Buoyancy Foam -->
 		<material name="InternalFoam" density="40.0" restitution="0.3"/>
 		<!-- LRAUV Frame-->
-		<material name="Aluminium" density="550.0" restitution="0.75"/>
+		<material name="Aluminium" density="800.0" restitution="0.75"/>
 		<!-- Ballast for Balance Buoyancy -->
-		<material name="Ballast" density="408.0" restitution="0.75"/>
+		<material name="Ballast" density="1000.0" restitution="0.75"/>
 
 		<friction_table>
 			<friction material1="Neutral" material2="Neutral" static="0.5" dynamic="0.2"/>
@@ -38,12 +38,12 @@
         <look name="black" gray="0.01" roughness="0.2" metalness="0.0"/>
 		<look name="white" rgb="1.0 1.0 1.0" roughness="0.8" metalness="0.0"/>
 
-		<look name="lrauv_red" rgb="0.8 0.0 0.0" roughness="0.8" metalness="0.0"/>
+		<look name="lrauv_red" rgb="0.8 0.0 0.0" roughness="0.9" metalness="0.1"/>
 		<look name="lrauv_yellow" rgb="0.8 0.8 0.0" roughness="0.8" metalness="0.0"/>
 
-		<look name="propeller" rgb="0.2 0.2 0.2" roughness="0.95" metalness="0.0"/>
+		<look name="propeller" rgb="0.2 0.2 0.2" roughness="0.9" metalness="0.1"/>
 		
-		<look name="lrauv_body" gray="1.0" roughness="0.5" texture="lrauv/texture/Body.png"/>
+		<look name="lrauv_body" gray="1.0" roughness="0.9" texture="lrauv/texture/Body.png"/>
     </looks>   
 
 </scenario>

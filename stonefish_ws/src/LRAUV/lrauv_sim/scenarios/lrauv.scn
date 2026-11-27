@@ -5,6 +5,7 @@
 
 		<base_link name="base_link" type="compound" physics="submerged">
 
+			<!-- LRAUV Body (Back,Body,Nose) -->
 			<external_part name="Body" type="model" physics="submerged" buoyant="false">
 				<visual>
 					<mesh filename="lrauv/mesh/Body.obj" scale="1.0"/>
@@ -47,29 +48,48 @@
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
-			<internal_part name="Foam_Body" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.12" height="0.5"/>
-				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
-				<material name="Foam"/>
-				<look name="white"/>
-				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
-			</internal_part> 
+			<!-- Buoyancy Foams (Back,Body,Nose) -->
 			<internal_part name="Foam_Back" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.12" height="0.2"/>
-				<origin rpy="0.0 1.57 0.0" xyz="-0.6 0.0 0.0"/>
-				<material name="Foam"/>
-				<look name="white"/>
-				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
-			</internal_part> 
-			<internal_part name="Foam_Nose" type="cylinder" physics="submerged" buoyant="true">
-				<dimensions radius="0.12" height="0.2"/>
-				<origin rpy="0.0 1.57 0.0" xyz="0.4 0.0 0.0"/>
+				<dimensions radius="0.13" height="0.25"/>
+				<origin rpy="0.0 1.57 0.0" xyz="-0.72 0.0 0.0"/>
 				<material name="Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
 
-			<!-- <internal_part name="Ballast" type="model" physics="submerged" buoyant="true">
+			<!-- <internal_part name="Foam_Body" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.10" height="0.5"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part>  -->
+
+			<internal_part name="Foam_Nose" type="cylinder" physics="submerged" buoyant="true">
+				<dimensions radius="0.13" height="0.25"/>
+				<origin rpy="0.0 1.57 0.0" xyz="0.51 0.0 0.0"/>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part> 
+
+			<!-- Foam Extra -->
+			<internal_part name="Foam_Body" type="model" physics="submerged" buoyant="true">
+				<visual>
+					<mesh filename="lrauv/mesh/phy/Foam_Body.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</visual>
+				<physical>
+					<mesh filename="lrauv/mesh/phy/Foam_Body.obj" scale="1.0"/>
+					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+				</physical>
+				<material name="Foam"/>
+				<look name="white"/>
+				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+			</internal_part> 
+
+			<!-- Ballast Weights -->
+			<internal_part name="Ballast" type="model" physics="submerged" buoyant="true">
 				<visual>
 					<mesh filename="lrauv/mesh/phy/Ballast.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
@@ -81,7 +101,7 @@
 				<material name="Ballast"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
-			</internal_part>  -->
+			</internal_part> 
 
 		</base_link>
 		
