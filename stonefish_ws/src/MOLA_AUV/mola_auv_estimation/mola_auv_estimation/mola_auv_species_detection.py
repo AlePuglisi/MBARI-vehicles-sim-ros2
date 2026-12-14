@@ -6,7 +6,7 @@ from sensor_msgs.msg import Image
 from sensor_msgs.msg import CameraInfo
 
 from rcl_interfaces.msg import SetParametersResult
-from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSHistoryPolicy\
+from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSHistoryPolicy
 
 from ament_index_python.packages import get_package_share_directory
 
@@ -28,18 +28,18 @@ class SpeciesDetection(Node):
         # Initialize the TransformBroadcaster
         self.species_bbox_image_publisher = self.create_publisher(Image, 'mola_auv/species_detection/detection', 10)
 
-        # image_qos = QoSProfile(
-        #     history=QoSHistoryPolicy.KEEP_LAST,
-        #     depth=5,
-        #     reliability=QoSReliabilityPolicy.BEST_EFFORT,
-        # )
+        image_qos = QoSProfile(
+            history=QoSHistoryPolicy.KEEP_LAST,
+            depth=1,                                   # only keep the newest frame
+            reliability=QoSReliabilityPolicy.BEST_EFFORT,
+        )
 
         # Subscriptions
         self.subscription_forward_image = self.create_subscription(
             Image,
             '/mola_auv/front_camera/image_color',
             self.camera_image_callback,
-            10
+            image_qos
         )
 
         self.camera_params = None
@@ -47,7 +47,7 @@ class SpeciesDetection(Node):
             CameraInfo,
             '/mola_auv/front_camera/camera_info',
             self.camera_info_callback,
-            10
+            image_qos
         )
 
         self._cv_bridge = CvBridge()

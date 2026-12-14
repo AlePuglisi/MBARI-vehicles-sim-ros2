@@ -101,3 +101,5 @@ Some functionality of the simulator node is available through ROS2 services:
 * ``enable_currents`` - enable simulation of ocean currents (type *std_srvs::srv::Trigger*)
 
 * ``disable_currents`` - disable simulation of ocean currents (type *std_srvs::srv::Trigger*)
+
+* ``set_caustics`` - enable or disable rendering of underwater caustics, available when the scenario includes an ocean (type *std_srvs::srv::SetBool*). The initial state is defined in the scenario file (``<caustics enabled="true"/>`` inside ``<ocean>``). Caustics are only rendered by the graphical simulator.

@@ -26,7 +26,7 @@ def generate_launch_description():
 
     scenario_arg = DeclareLaunchArgument(
         'scenario',
-        default_value='ocean',
+        default_value='coral_reef',
         description='Name of the Simulation Scenario'
     )
 

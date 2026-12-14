@@ -31,7 +31,7 @@ setup(
     entry_points={
         'console_scripts': [
             'mola_auv_apriltag = mola_auv_estimation.mola_auv_apriltag:main',
-            'mola_auv_plot = mola_auv_estimation.mola_auv_plot:main',     
+            'mola_auv_plot = mola_auv_estimation.mola_auv_console:main',     
             'mola_auv_species_detection = mola_auv_estimation.mola_auv_species_detection:main',           
         ],
     },

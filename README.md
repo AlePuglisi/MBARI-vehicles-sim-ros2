@@ -85,7 +85,7 @@ Additional ROS2 nodes are available and can be easily integrated in the launch f
 To open a window with the readings from the IMU (accelerometer + gyroscope), DVL (linear velocity + altitude from seafloor), depth, run the following node:
 
 ```
-ros2 run mola_auv_estimation mola_auv_plot
+ros2 run mola_auv_estimation mola_auv_console
 ```
 
 **Localizing and Classifing AprilTag Markers** <br>
