@@ -51,6 +51,37 @@ For a basic implementation without additional thirdparty packages and libraries 
 
 </details>
 
+### Workspace structure: shared worlds, per-robot models
+
+Underwater environments are shared by every vehicle, so they live in their own package, [`ocean_sim`](stonefish_ws/src/ocean_sim), while each `<robot>_sim` package only contains its robot:
+
+```
+stonefish_ws/src/
+├── ocean_sim/                       # shared by all robots
+│   ├── launch/ocean_sim.launch.py   # starts Stonefish with any world + any robot
+│   ├── scenarios/
+│   │   ├── simulation.scn           # entry point: world + robot, chosen at launch time
+│   │   ├── common/                  # the single materials table + base looks
+│   │   ├── worlds/                  # ocean, coral_reef, midwater, midwater_calm, open_water, tank
+│   │   └── objects/                 # reusable pieces: sand_floor, corals, test_tank, docking_station, jelly, ...
+│   └── data/                        # meshes/textures of environment objects and creatures
+└── MOLA_AUV/mola_auv_sim/           # same layout for LRAUV/lrauv_sim and RICKETTS/ricketts_sim
+    ├── model/                       # robot meshes/textures (Stonefish + RViz)
+    ├── scenarios/mola_auv.scn       # the robot only, no world
+    └── launch/ urdf/ cfg/
+```
+
+Any robot can be launched in any world with the `world` launch argument, and its spawn pose set with `robot_position` / `robot_orientation`:
+
+```
+ros2 launch mola_auv_sim mola_auv_sim_teleop.launch.py world:=tank robot_position:="0.0 0.0 3.0"
+ros2 launch ocean_sim ocean_sim.launch.py world:=coral_reef    # preview a world without robots
+```
+
+Assets are always referenced with package paths, e.g. `$(find ocean_sim)/data/corals/mesh/brain.obj` or `$(find mola_auv_sim)/model/mesh/base.obj`, so a scenario file works whichever package launches it.
+To add a world, combine objects in a new `ocean_sim/scenarios/worlds/<name>.scn`; to add an object, put its assets in `ocean_sim/data/<name>/` and a `.scn` (with its own looks) in `ocean_sim/scenarios/objects/`.
+Stonefish reads a single `<materials>` table per simulation, so robot-tuned materials (buoyancy) are defined in [`ocean_sim/scenarios/common/materials.scn`](stonefish_ws/src/ocean_sim/scenarios/common/materials.scn), prefixed with the robot name (e.g. `mola_auv_Foam`).
+
 
 ### MOLA AUV: 
 [MOLA AUV = multimodality, observing, low-cost, agile autonomous underwater vehicle]
@@ -69,9 +100,9 @@ To launch the full simulation with the joystick based teleoperation and addition
 ros2 launch mola_auv_sim mola_auv_sim_teleop.launch.py
 ```
 
-The loaded underwater simulation world is specified as a [launch argument](stonefish_ws/src/MOLA_AUV/mola_auv_sim/launch/mola_auv_sim_teleop.launch.py#L39) of the stonefish simulator launcher ``stonefish_simulator.launch.py`` in [``mola_auv_sim_teleop.launch.py``](stonefish_ws/src/MOLA_AUV/mola_auv_sim/launch/mola_auv_sim_teleop.launch.py).
+The loaded underwater world is selected with the ``world`` launch argument (default ``coral_reef``), e.g. ``ros2 launch mola_auv_sim mola_auv_sim_teleop.launch.py world:=tank``.
 
-I'm actively defining new underwater worlds, you can find the available ones in [``mola_auv_sim/scenarios``](stonefish_ws/src/MOLA_AUV/mola_auv_sim/scenarios). Right now the avilable ones are: 
+I'm actively defining new underwater worlds. They are shared by all the vehicles and you can find them in [``ocean_sim/scenarios/worlds``](stonefish_ws/src/ocean_sim/scenarios/worlds) (see [Workspace structure](#workspace-structure-shared-worlds-per-robot-models)). The ones designed around MOLA are: 
 - ``coral_reef.scn``: defines a small coral reef with some coral reef restoration frames. The restoration frames contain apriltag markers to support robust localization and navigation. 
 - ``tank.scn``: defines an approximated digital twing of the salt water test tank of MBARI. A prototype docking station with fiducial apriltag markers is integrated in the simulation and can be easily removed. Adittionally, lights on the side of the tanks are integrated and can be switched on/off (pressing share+options if properly configured in the teleop node). 
 
@@ -85,7 +116,7 @@ Additional ROS2 nodes are available and can be easily integrated in the launch f
 To open a window with the readings from the IMU (accelerometer + gyroscope), DVL (linear velocity + altitude from seafloor), depth, run the following node:
 
 ```
-ros2 run mola_auv_estimation mola_auv_console
+ros2 run mola_auv_estimation mola_auv_plot
 ```
 
 **Localizing and Classifing AprilTag Markers** <br>
@@ -128,7 +159,7 @@ ros2 run orbslam3_mbari mono vocabulary/ORBvoc.txt config/monocular/stonefishMOL
 
 ### The (current) ROS2 Components behind the simulation
 
-The simulation is based on the C++ stonefish library, wrapped by stonefish_ros2. Once the scenario files for the environment, world, and robot is defined, it is ready to be launched from the ``stonefish_simulator.launch.py``.
+The simulation is based on the C++ stonefish library, wrapped by stonefish_ros2. Once the scenario files for the world and the robot are defined, they are combined and launched by [``ocean_sim.launch.py``](stonefish_ws/src/ocean_sim/launch/ocean_sim.launch.py), which starts the ``stonefish_simulator`` node of stonefish_ros2.
 
 
 
