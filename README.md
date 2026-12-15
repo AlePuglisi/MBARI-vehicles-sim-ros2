@@ -1,27 +1,36 @@
 # MBARI Vehicles Simulation with Stonefish + ROS2
-**Unofficial MBARI's ROV Simulation and Control Project** <br/>
-I started this project because of my interest in underwater robotics and fascination with the [MBARI](https://www.mbari.org/) Oceanographic Institute. <br/>
 
-<image width=200 heigth=150 src=assets/images/MOLA_sim.png> <image width=218 heigth=150 src=assets/images/Ricketts_sim.png>
+**[UNOFFICIAL] MBARI's ROV Simulation Project** <br/>
+To test control, perception and planning algorithms in underwater scenarios. <br/>
+
+I started this project because of my interest in underwater robotics and fascination with the [MBARI](https://www.mbari.org/) Oceanographic Institute and its cutting edge robotics fleet. <br/>
+
+<image width=215 src=assets/images/MOLA_sim.png>
+<image width=230 src=assets/images/Ricketts_sim.png>
+<image width=220 src=assets/images/LRAUV_sim.png> <br/>
+<em>Figure 1: Screenshot from stonefish simulation of MOLA AUV (left), ROV Doc Ricketts (mddle), and LRAUV (right). Some of the vehicles from the MBARI's fleet of robots exploring the ocean column.</em>
 
 ## Implemented Simulations
 
-- [Stonefish Simulation ROS2](#stonefish-simulation-ros2) | Under development
+- [Stonefish Simulation + ROS2](#stonefish-simulation-ros2) [Under development]
     - [MOLA AUV](#mola-auv)
     - [ROV Doc Ricketts](#rov-doc-ricketts)  
     - [LRAUV](#lrauv)
-- [Gazebo Simulation ROS2](https://github.com/AlePuglisi/MBARI-vehicles-sim-ros2/tree/gazebo_sim) | Archived in `/gazebo_sim` branch
-    - ROV Doc Ricketts
+- [Gazebo Simulation + ROS2 - ROV Doc Ricketts](https://github.com/AlePuglisi/MBARI-vehicles-sim-ros2/tree/gazebo_sim) [Archived in `/gazebo_sim` branch]
+    
  
-- [References](#references)
 
 ## Stonefish Simulation ros2
+
 **UNDER DEVELOPMENT** <br/>
 Underwater World Simulation | ROV | ROS2 Jazzy | Stonefish | <br/>
 
 **Stonefish** is a C++ library tailored for marine robotics simulations, with a lightweight rendering pipeline and realistic hydrodynamics.<br/>
 It provides ready to use underwater sensors and a realistic light simulation for the underwater environment (absorption, scattering, marine snow). Read more about stonefish in the [official documentation](https://stonefish.readthedocs.io/en/latest/). <br/>
 Moreover, wrapper for ROS1 and [ROS2](https://github.com/patrykcieslak/stonefish_ros2) are open source and easy to use!
+
+> [!IMPORTANT]
+> This project uses an extended version of stonefish, included here in [`stonefish_lib`](./thirdparty/stonefish_lib/), as well as an adapted ROS 2 API, here in [`stonefish_ros2`](./stonefish_ws/src/thirdparty/stonefish_ros2/). The installation process is the same as the original stonefish library and ROS 2 wrapper. 
 
 <details closed>
 <summary> How to build this workspace </summary>
@@ -40,9 +49,9 @@ Once the Stonefish library has been installed, installing the ROS2 wrapper consi
 In this repository, stonefish_ros2 is already in the workspace. By building the `stonefish_ws` you are building also the wrapper. 
 
 
-**IMPORTANT NOTE**:
-Make sure you have both the stonefish library and stonefish_ros2 with the same version.
-Both are active project and continue to evolve, possible compatibility issues may arise in case of different versions. 
+> [!IMPORTANT]
+> Make sure you have both the stonefish library and stonefish_ros2 with the same version.
+> Both are active project and continue to evolve, possible compatibility issues may arise in case of different versions. 
 
 For any issue don't hesitate to write me or open an Issue. <br/>
 Since this project will be a learning and experimenting repo, I may include external ROS2 packages or other library that may broke the build process. 
@@ -102,7 +111,8 @@ It publishes `<topic>/gt/image_raw` (ground truth class ids, `16UC1`) and `gt/im
 ### MOLA AUV: 
 [MOLA AUV = multimodality, observing, low-cost, agile autonomous underwater vehicle]
 
-<image width=356 heigth=263 src=assets/images/MOLA_sim.png> <image width=332 heigth=263 src=assets/images/MOLA.jpg>
+<image width=350 src=assets/images/MOLA_sim.png> <image width=330 src=assets/images/MOLA.jpg><br/>
+<em>Figure 2: Screenshot from stonefish simulation of MOLA AUV (left) and the Real robot diving in the Maldives (right) </em>
 
 Attempt to create a stonefish based ROS2 simulation of MOLA AUV, a novel underwater vehicle from MABRI's [CoMPAS Lab](https://www.mbari.org/team/compas-lab-control-modeling-and-perception-of-autonomous-systems-laboratory/). The purpose of this simulation is to experiment with a 6DOFs agile and hydrobathic AUV, integrating its actuation and sensing technologies.
 I try to respect as much as possible the real system, based on available vehicle informations such as the official descriptions and papers in which it is used. However, some paramters of the vehicle are not fully accurate and based on realistic assumptions (geometry, density distribution, thruster motors, and sensors configuration)
@@ -190,7 +200,8 @@ Finally, I model the structure and painted the simple textures in blender, using
 In parallel, I model a simplified physical structure (right image below), that will allow to make hydrodynamics faster and more realistic in stonefish. <br>
 (You can find it on my [sketchfab](https://sketchfab.com/3d-models/unofficial-mbari-mola-auv-8414b1b7e94c4212a5e7fcd667551858). I also uplad simple 3d models for simulation on my [profile](https://sketchfab.com/AlessandroPuglisi))
 
-<image width=380 heigth=229 src=assets/images/MOLA_blender.png> <image width=380 heigth=229 src=assets/images/MOLA_blender_phy.png>
+<image width=350 src=assets/images/MOLA_blender.png> <image width=350 src=assets/images/MOLA_blender_phy.png><br/>
+<em>Figure 3: Screenshot of the Blender model of the MOLA AUV.</em>
 
 #### Step 1.a: Define the Robot description for stonefish (.scn)
 
@@ -230,9 +241,19 @@ The state of those servos is published by [``mola_auv_joint_states_simple``](sto
 
 
 ### ROV Doc Ricketts
-<image width=400 heigth=275 src=assets/images/Ricketts_sim.png> <image width=348 heigth=275 src=assets/images/Ricketts.jpg>
+
+<image width=350 src=assets/images/Ricketts_sim.png> <image width=310 src=assets/images/Ricketts.jpg><br/>
+<em>Figure 4: Screenshot from stonefish simulation of the ROV Doc Ricketts (left) and the Real robot (right) </em>
+
+Code and Documentation under development ...
 
 ### LRAUV
+
+<image width=350 src=assets/images/LRAUV_sim.png> <image width=335 src=assets/images/LRAUV.jpeg><br/>
+<em>Figure 5: Screenshot from stonefish simulation of the LRAUV (left) and the Real robot (right) </em>
+
+Code and Documentation under development ...
+
 
 ## References
 
