@@ -1,8 +1,18 @@
+# Don't push VSCode setup
 .vscode/
+
+# Skip stonefish build
+**build/
+
+# Skip ROS2 Build
 /stonefish_ws/build/
 /stonefish_ws/install/
 /stonefish_ws/log/
 
+# Skip ORB-SLAM3 Results
 /stonefish_ws/src/thirdparty/ORB_SLAM3_ROS2/KeyFrameTrajectory.txt
 
+# Skip models PyTorch
 **.pt
+
+

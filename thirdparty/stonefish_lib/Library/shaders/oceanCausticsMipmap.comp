@@ -1,0 +1,84 @@
+/*
+    This file is a part of Stonefish.
+
+    Stonefish is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Stonefish is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+/*
+    Generation of the mipmap levels 1-5 of the caustic maps in a single pass.
+    Each work group reduces a 32x32 block of level 0 (box filter, which preserves
+    the mean light concentration) to a single texel of level 5, keeping the
+    intermediate levels in shared memory.
+*/
+
+#version 430
+
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(r16f) uniform readonly image2DArray level0;
+layout(r16f) uniform writeonly image2DArray level1;
+layout(r16f) uniform writeonly image2DArray level2;
+layout(r16f) uniform writeonly image2DArray level3;
+layout(r16f) uniform writeonly image2DArray level4;
+layout(r16f) uniform writeonly image2DArray level5;
+uniform int firstLayer;
+
+shared float block[16][16];
+
+void main()
+{
+    ivec2 l = ivec2(gl_LocalInvocationID.xy);
+    ivec2 g = ivec2(gl_WorkGroupID.xy);
+    int layer = firstLayer + int(gl_GlobalInvocationID.z);
+
+    //Level 1 directly from level 0
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 s = 2 * p;
+    float v = 0.25 * (imageLoad(level0, ivec3(s, layer)).r
+                    + imageLoad(level0, ivec3(s.x + 1, s.y, layer)).r
+                    + imageLoad(level0, ivec3(s.x, s.y + 1, layer)).r
+                    + imageLoad(level0, ivec3(s.x + 1, s.y + 1, layer)).r);
+    imageStore(level1, ivec3(p, layer), vec4(v));
+    block[l.y][l.x] = v;
+
+    //Levels 2-5 from shared memory
+    for(int lvl = 2; lvl <= 5; ++lvl)
+    {
+        int n = 32 >> lvl; //Size of the block of this work group at the current level (8, 4, 2, 1)
+        bool inBlock = l.x < n && l.y < n;
+        memoryBarrierShared();
+        barrier();
+
+        if(inBlock)
+        {
+            ivec2 t = 2 * l;
+            v = 0.25 * (block[t.y][t.x] + block[t.y][t.x + 1] + block[t.y + 1][t.x] + block[t.y + 1][t.x + 1]);
+        }
+        barrier();
+
+        if(inBlock)
+        {
+            block[l.y][l.x] = v;
+            ivec3 c = ivec3(g * n + l, layer);
+            if(lvl == 2)
+                imageStore(level2, c, vec4(v));
+            else if(lvl == 3)
+                imageStore(level3, c, vec4(v));
+            else if(lvl == 4)
+                imageStore(level4, c, vec4(v));
+            else
+                imageStore(level5, c, vec4(v));
+        }
+    }
+}

@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<scenario>
+	<!-- Scene used to test the rendering of dynamic underwater caustics.
+	     A sandy sea bottom at 10 m, a ramp rising from 9 m to 1 m depth (caustics change with depth),
+	     a pillar crossing the water column (caustics on vertical surfaces) and a few objects casting shadows. -->
+	<environment>
+		<ned latitude="41.77" longitude="3.03"/>
+		<ocean>
+			<water density="1025.0" jerlov="0.2"/>
+			<waves height="0.0"/>
+			<particles enabled="false"/>
+			<caustics enabled="true" intensity="1.0"/>
+		</ocean>
+		<atmosphere>
+			<sun azimuth="20.0" elevation="60.0"/>
+		</atmosphere>
+	</environment>
+
+	<materials>
+		<material name="Rock" density="3000.0" restitution="0.5"/>
+		<material name="Steel" density="7800.0" restitution="0.5"/>
+		<friction_table>
+			<friction material1="Rock" material2="Rock" static="0.8" dynamic="0.6"/>
+			<friction material1="Rock" material2="Steel" static="0.6" dynamic="0.4"/>
+			<friction material1="Steel" material2="Steel" static="0.4" dynamic="0.2"/>
+		</friction_table>
+	</materials>
+
+	<looks>
+		<look name="Sand" rgb="0.80 0.74 0.58" roughness="0.9" normal_map="sand_normal.png"/>
+		<look name="Concrete" gray="0.6" roughness="0.8"/>
+		<look name="Yellow" rgb="0.95 0.80 0.10" roughness="0.4"/>
+		<look name="Checker" gray="1.0" roughness="0.7" texture="checker.png"/>
+	</looks>
+
+	<static name="Bottom" type="plane">
+		<material name="Rock"/>
+		<look name="Sand" uv_scale="0.5"/>
+		<world_transform xyz="0.0 0.0 10.0" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<static name="Ramp" type="box">
+		<dimensions xyz="30.0 6.0 0.5"/>
+		<material name="Rock"/>
+		<look name="Sand" uv_mode="2"/>
+		<world_transform xyz="15.0 0.0 5.0" rpy="0.0 -0.27 0.0"/>
+	</static>
+
+	<static name="Pillar" type="cylinder">
+		<dimensions radius="0.6" height="12.0"/>
+		<material name="Rock"/>
+		<look name="Concrete"/>
+		<world_transform xyz="8.0 5.0 6.0" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<static name="Ball" type="sphere">
+		<dimensions radius="1.0"/>
+		<material name="Steel"/>
+		<look name="Yellow"/>
+		<world_transform xyz="10.0 -1.0 1.5" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<static name="Panel" type="box">
+		<dimensions xyz="3.0 0.2 3.0"/>
+		<material name="Rock"/>
+		<look name="Checker" uv_mode="1"/>
+		<world_transform xyz="14.0 3.5 4.0" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<static name="Block1" type="box">
+		<dimensions xyz="2.0 2.0 1.0"/>
+		<material name="Rock"/>
+		<look name="Concrete"/>
+		<world_transform xyz="24.0 6.0 9.5" rpy="0.0 0.0 0.4"/>
+	</static>
+
+	<static name="Block2" type="box">
+		<dimensions xyz="1.0 1.0 1.0"/>
+		<material name="Rock"/>
+		<look name="Yellow"/>
+		<world_transform xyz="4.0 -6.0 9.5" rpy="0.0 0.0 0.0"/>
+	</static>
+</scenario>
