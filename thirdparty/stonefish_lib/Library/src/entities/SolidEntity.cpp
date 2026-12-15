@@ -237,6 +237,7 @@ std::vector<Renderable> SolidEntity::Render()
         Renderable item1;
         item1.type = RenderableType::SOLID;
         item1.materialName = mat_.name;
+        item1.classId = GetSemanticClass();
         
         if(dm_ == DisplayMode::GRAPHICAL && graObjectId_ >= 0)
         {

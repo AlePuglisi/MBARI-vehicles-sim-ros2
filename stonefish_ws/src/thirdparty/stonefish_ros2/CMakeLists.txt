@@ -43,6 +43,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DebugPhysics.msg"
   "msg/Event.msg"
   "msg/EventArray.msg"
+  "msg/SemanticClasses.msg"
   "srv/SonarSettings.srv"
   "srv/SonarSettings2.srv"
   "srv/Respawn.srv"

@@ -18,25 +18,32 @@
 /*
     Computation of dynamic underwater caustics (vertex stage).
 
-    A regular grid, with one vertex per texel of the ocean FFT, is laid on one tile
-    of a single wave band. Every vertex represents a sun ray that is refracted by the
-    local surface normal and intersected with a horizontal receiver plane at a given depth.
-    The grid is rasterised at the intersection points, so that each triangle spreads the
-    light that entered through its area at the surface over its area on the receiver plane.
-    The result is a tileable map of light concentration (1 = flat surface).
+    A regular grid of sun rays is laid on one tile of a single wave band. Every vertex represents
+    a sun ray that is refracted by the local surface normal and intersected with a horizontal
+    receiver plane at a given depth. The grid is rasterised at the intersection points, so that
+    each triangle spreads the light that entered through its area at the surface over its area
+    on the receiver plane. The result is a tileable map of light concentration (1 = flat surface).
+
+    The waves are low-pass filtered (sampled from a coarser mipmap level of the FFT): the shortest
+    waves of a band, close to the resolution of the FFT, are not resolved by the grid of rays and
+    produce a blocky, chaotic pattern. Physically, below their focal depth they only add a fine
+    speckle that is averaged out by the angular size of the sun. The filtered surface is smooth at
+    the scale of the grid (at least two rays per texel of the mipmap level used), so that the
+    caustics are made of continuous lines instead of blocks.
 */
 
 #version 330
 
 uniform sampler2DArray texWaveFFT;
 uniform int band;          // Wave band used (0-3)
-uniform int gridRes;       // Number of grid cells along a tile (equal to the FFT size)
+uniform int gridRes;       // Number of grid cells along a tile (a multiple of the FFT size)
 uniform int gridMargin;    // Number of extra cells around the tile (wrapping of displaced rays)
 uniform int mapRes;        // Resolution of the caustic map [texels]
 uniform float tileSize;    // Size of the wave tile [m]
 uniform float planeDepth;  // Depth of the receiver plane [m]
 uniform vec3 sunDir;       // Unit vector pointing towards the sun (NED)
 uniform vec2 refrShift;    // Lateral travel of the refracted ray over a flat surface per unit depth
+uniform float waveLod;     // Mipmap level of the FFT used (each level halves the shortest wavelength kept)
 
 out vec2 srcPos;           // Position on the surface [texels of the caustic map]
 out float transmission;    // Fresnel transmission relative to a flat surface
@@ -53,11 +60,11 @@ void main()
 {
     int rowLength = gridRes + 2 * gridMargin + 1;
     ivec2 cell = ivec2(gl_VertexID % rowLength, gl_VertexID / rowLength) - ivec2(gridMargin);
-    vec2 u = (vec2(cell) + 0.5)/float(gridRes); // FFT texel centres -> exact samples, no interpolation
+    vec2 u = vec2(cell)/float(gridRes);
 
     // Height and slope of the chosen wave band (height positive up, slope = gradient of height)
-    float h = textureLod(texWaveFFT, vec3(u, 0.0), 0.0)[band];
-    vec4 slopes = textureLod(texWaveFFT, vec3(u, band < 2 ? 1.0 : 2.0), 0.0);
+    float h = textureLod(texWaveFFT, vec3(u, 0.0), waveLod)[band];
+    vec4 slopes = textureLod(texWaveFFT, vec3(u, band < 2 ? 1.0 : 2.0), waveLod);
     vec2 slope = (band % 2 == 0) ? slopes.xy : slopes.zw;
 
     // Refraction of the sun ray at the perturbed surface

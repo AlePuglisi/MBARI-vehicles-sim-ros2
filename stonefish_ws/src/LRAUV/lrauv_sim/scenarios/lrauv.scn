@@ -19,6 +19,8 @@
 	</looks>
 
 	<robot name="lrauv" fixed="false" self_collisions="false">
+		<!-- Semantic class of all links (see ocean_sim/scenarios/common/semantic_classes.scn) -->
+		<semantic class="auv"/>
 
 		<base_link name="base_link" type="compound" physics="submerged">
 

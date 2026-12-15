@@ -224,6 +224,28 @@ namespace sf
         //! A method returning the strength of the caustics.
         GLfloat GetCausticsIntensity() const;
 
+        //! A method to set the motion of the ocean surface.
+        /*!
+         Switching between propagating and standing waves regenerates the wave spectrum (at the start of the next frame).
+         A static surface keeps the current shape of the waves, which only rise and fall in place (see SetStaticOscillation).
+         \param motion the type of motion of the waves
+         */
+        void SetWaveMotion(WaveMotion motion);
+
+        //! A method returning the motion of the ocean surface.
+        WaveMotion GetWaveMotion() const;
+
+        //! A method to set the amplitude of the in-place oscillation of a static surface.
+        /*!
+         Each wave component of the static surface is scaled by (1 + a*cos(w*t + phase)), with w its natural frequency:
+         the crests and troughs stay where they are and only rise and fall, so the surface never moves tangentially.
+         \param a the relative amplitude of the oscillation, 0 (frozen surface) to 1
+         */
+        void SetStaticOscillation(GLfloat a);
+
+        //! A method returning the relative amplitude of the in-place oscillation of a static surface.
+        GLfloat GetStaticOscillation() const;
+
         //! A method that computes the caustic maps for the current state of the waves.
         /*!
          \param sunDirection a unit vector pointing towards the sun (NED)
@@ -282,6 +304,8 @@ namespace sf
         float ComputeSlopeVariance();
         float GetSlopeVariance(float kx, float ky, float *spectrumSample);
         void GenerateWavesSpectrum();
+        void GenerateSlopeVarianceTexture();
+        void UpdateWavesSpectrum();
         void GetSpectrumSample(int i, int j, float lengthScale, float kMin, float *result);
         float Spectrum(float kx, float ky, bool omnispectrum = false);
         float Omega(float k);
@@ -290,6 +314,15 @@ namespace sf
 
         int oceanBoxObj_;
         bool particlesEnabled_;
+        long spectrumSeed_;
+        WaveMotion waveMotion_;
+        GLfloat staticOscillation_;
+        GLfloat oscillationTime_;
+        GLfloat oscillationBlend_;
+        bool spectrumOutdated_;
+        bool wavesComputed_;
+        bool causticsFrozen_;
+        glm::vec3 causticsSunDir_;
 
         bool causticsEnabled_;
         bool causticsReady_;

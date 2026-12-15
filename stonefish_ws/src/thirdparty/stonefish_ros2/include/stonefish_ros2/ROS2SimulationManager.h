@@ -45,6 +45,7 @@
 
 #include <Stonefish/core/SimulationManager.h>
 #include <Stonefish/actuators/Servo.h>
+#include "stonefish_ros2/ROS2Interface.h"
 
 namespace sf
 {
@@ -64,6 +65,7 @@ namespace sf
     class ThermalCamera;
     class OpticalFlowCamera;
     class SegmentationCamera;
+    class SemanticCamera;
     class EventBasedCamera;
     class Lidar;
     class FLS;
@@ -111,6 +113,7 @@ namespace sf
         virtual void ThermalCameraImageReady(ThermalCamera* cam);
         virtual void OpticalFlowCameraImageReady(OpticalFlowCamera* cam);
         virtual void SegmentationCameraImageReady(SegmentationCamera* cam);
+        virtual void SemanticCameraImageReady(SemanticCamera* cam);
         virtual void EventBasedCameraOutputReady(EventBasedCamera* cam);
 		virtual void LidarScanReady(Lidar* lidar);
 		virtual void FLSScanReady(FLS* fls);
@@ -129,6 +132,7 @@ namespace sf
         std::unordered_map<std::string, std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr>>& GetCameraMsgPrototypes();
         std::unordered_map<std::string, std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr>>& GetDualImageCameraMsgPrototypes();
 		std::unordered_map<std::string, std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::Image::SharedPtr>>& GetSonarMsgPrototypes();        
+        std::unordered_map<std::string, SemanticCameraMsgs>& GetSemanticCameraMsgPrototypes();
 
         void EnableCurrentsService(const std_srvs::srv::Trigger::Request::SharedPtr req, 
                             std_srvs::srv::Trigger::Response::SharedPtr res);
@@ -191,5 +195,6 @@ namespace sf
             sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr>> dualImageCameraMsgPrototypes_;
         std::unordered_map<std::string, std::pair<sensor_msgs::msg::Image::SharedPtr, 
             sensor_msgs::msg::Image::SharedPtr>> sonarMsgPrototypes_;
+        std::unordered_map<std::string, SemanticCameraMsgs> semanticCameraMsgPrototypes_;
     };
 }

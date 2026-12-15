@@ -120,9 +120,19 @@ void main()
         //Update position
         posSize[pid].xyz += velOpacity[pid].xyz * dt;
 
-        //Move particles that are out of range
-        float d = distance(eyePos, posSize[pid].xyz);
-        if(d > R)
-            posSize[pid].xyz = noise3f(posSize[pid].xyz*1000.0) * R * SQRT_2 + eyePos;
+        //Move particles that are out of range.
+        //A particle leaving the sphere re-enters it on the opposite side: in a uniform flow (or when the eye moves)
+        //the outflow at a point matches the inflow at the antipodal point, so the density stays uniform.
+        //After a jump of the eye the particles are spread again, uniformly inside the sphere.
+        vec3 r = posSize[pid].xyz - eyePos;
+        float d = length(r);
+        if(d > 2.0 * R)
+        {
+            vec4 n = texture(texNoise, (posSize[pid].xyz * 1000.0 + float(pid)) * invNoiseSize);
+            vec3 dir = length(n.xyz) > 1e-3 ? normalize(n.xyz) : vec3(1.0, 0.0, 0.0);
+            posSize[pid].xyz = eyePos + dir * R * pow(abs(n.w), 1.0/3.0);
+        }
+        else if(d > R)
+            posSize[pid].xyz = eyePos - r * (0.999 * R/d);
     }
 }

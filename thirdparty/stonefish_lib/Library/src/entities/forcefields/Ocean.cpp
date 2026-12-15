@@ -127,6 +127,34 @@ void Ocean::SetCausticsIntensity(Scalar intensity)
         glOcean_->SetCausticsIntensity((GLfloat)intensity);
 }
 
+void Ocean::SetWaveMotion(WaveMotion motion)
+{
+    if(glOcean_ != nullptr)
+        glOcean_->SetWaveMotion(motion);
+}
+
+WaveMotion Ocean::GetWaveMotion() const
+{
+    if(glOcean_ != nullptr)
+        return glOcean_->GetWaveMotion();
+    else
+        return WaveMotion::PROPAGATING;
+}
+
+void Ocean::SetStaticOscillation(Scalar a)
+{
+    if(glOcean_ != nullptr)
+        glOcean_->SetStaticOscillation((GLfloat)a);
+}
+
+Scalar Ocean::GetStaticOscillation() const
+{
+    if(glOcean_ != nullptr)
+        return Scalar(glOcean_->GetStaticOscillation());
+    else
+        return Scalar(0);
+}
+
 bool Ocean::HasCaustics() const
 {
     if(glOcean_ != nullptr)

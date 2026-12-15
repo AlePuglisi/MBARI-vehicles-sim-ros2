@@ -233,6 +233,7 @@ namespace sf
         HelperSettings hSettings_;
         std::array<GLuint, 2> timeQuery_;
         GLint timeQueryPingpong_;
+        WaveMotion guiWaveMotion_; //Motion of the waves restored when the surface is released from the GUI
         
         static int RenderLoadingScreen(void* data);
         static int RunSimulation(void* data);

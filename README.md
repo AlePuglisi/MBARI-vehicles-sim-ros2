@@ -81,6 +81,22 @@ ros2 launch ocean_sim ocean_sim.launch.py world:=coral_reef    # preview a world
 Assets are always referenced with package paths, e.g. `$(find ocean_sim)/data/corals/mesh/brain.obj` or `$(find mola_auv_sim)/model/mesh/base.obj`, so a scenario file works whichever package launches it.
 To add a world, combine objects in a new `ocean_sim/scenarios/worlds/<name>.scn`; to add an object, put its assets in `ocean_sim/data/<name>/` and a `.scn` (with its own looks) in `ocean_sim/scenarios/objects/`.
 Stonefish reads a single `<materials>` table per simulation, so robot-tuned materials (buoyancy) are defined in [`ocean_sim/scenarios/common/materials.scn`](stonefish_ws/src/ocean_sim/scenarios/common/materials.scn), prefixed with the robot name (e.g. `mola_auv_Foam`).
+The motion of the ocean surface (its ripples and the caustics they cast) is set per world with `<waves height="0.0" motion="..."/>`: `propagating` (wind-driven, drifts along +X), `standing` (moves in place, no drift) or `static` (the waves keep their place and only rise and fall slightly; `oscillation="0..1"` sets how much, default 0.25, and `0` freezes the surface for reproducible images). This option comes from the `stonefish_lib` version in this repository, which must be installed (`sudo make install`).
+
+#### Semantic segmentation camera
+Objects carry a semantic class (`<semantic class="coral"/>` in a `<static>`/`<dynamic>`/`<animated>` body, a link or a whole `<robot>`), and a `type="semantic"` camera renders class masks instead of the instance masks of the `segmentation` camera, together with a simulated segmentation network output. The classes (id, name and mask color) are defined once in [`ocean_sim/scenarios/common/semantic_classes.scn`](stonefish_ws/src/ocean_sim/scenarios/common/semantic_classes.scn), included by every world; the `ocean_sim` objects and the robots are already labelled (e.g. `coral`, `seafloor`, `fiducial_marker`, `auv`). MOLA carries one, aligned with the front camera at 1/4 resolution:
+
+```xml
+<sensor name="semantic_camera" rate="10.0" type="semantic">
+    <specs resolution_x="612" resolution_y="512" horizontal_fov="90.0"/>
+    <noise uncertainty="0.3"/>             <!-- 0 = prediction equal to ground truth ... 1 = very noisy; optional scale/boundary [px], rate [Hz] -->
+    <!-- <classes ids="0 seafloor coral"/>    optional channel list; default: background + all classes in the scene -->
+    <origin xyz="0.45 0 0.0" rpy="1.57 0 1.57"/>
+    <link name="base_link"/>
+    <ros_publisher topic="/mola_auv/front_semantic"/>
+</sensor>
+```
+It publishes `<topic>/gt/image_raw` (ground truth class ids, `16UC1`) and `gt/image_color`, `<topic>/confidence` (per-class confidences after a softmax, `32FC<n>`, one channel per class), `<topic>/pred/image_raw` and `pred/image_color` (argmax of the noisy confidences), `<topic>/classes` (`stonefish_ros2/msg/SemanticClasses`: ids, names and colors in channel order, latched) and `camera_info`. The noise blurs class boundaries and adds smooth blobs of wrong classes, so errors look like those of a real network.
 
 
 ### MOLA AUV: 

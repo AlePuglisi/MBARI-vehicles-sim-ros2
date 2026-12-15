@@ -13,6 +13,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="calibChess14x10"/>
+		<semantic class="calibration_board"/>
 		<world_transform xyz="2.0 0.0 2.0" rpy="0.0 0.0 0.0"/>
 	</static>
 

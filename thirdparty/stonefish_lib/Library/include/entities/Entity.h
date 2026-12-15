@@ -98,6 +98,16 @@ namespace sf
         
         //! A method returning the name of the entity.
         const std::string& GetName() const;
+
+        //! A method to set the semantic class of the entity, rendered by the semantic segmentation cameras.
+        /*!
+         Different entities can share a class (e.g. all rocks). For a compound body or a robot link the class applies to all its parts.
+         \param classId the id of the class (0 = background/unlabelled)
+         */
+        void SetSemanticClass(unsigned short classId);
+
+        //! A method returning the semantic class of the entity (0 = background/unlabelled).
+        unsigned short GetSemanticClass() const;
         
         //! A method returning the type of the entity.
         virtual EntityType GetType() const = 0;
@@ -121,5 +131,6 @@ namespace sf
     private:
         bool renderable_;
         std::string name_;
+        unsigned short semanticClass_;
     };
 }

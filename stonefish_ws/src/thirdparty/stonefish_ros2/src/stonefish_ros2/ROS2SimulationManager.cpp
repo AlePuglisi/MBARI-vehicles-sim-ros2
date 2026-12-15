@@ -32,6 +32,7 @@
 
 #include "stonefish_ros2/msg/thruster_state.hpp"
 #include "stonefish_ros2/msg/debug_physics.hpp"
+#include "stonefish_ros2/msg/semantic_classes.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
 #include "std_msgs/msg/bool.hpp"
@@ -55,6 +56,7 @@
 #include <Stonefish/sensors/vision/ThermalCamera.h>
 #include <Stonefish/sensors/vision/OpticalFlowCamera.h>
 #include <Stonefish/sensors/vision/SegmentationCamera.h>
+#include <Stonefish/sensors/vision/SemanticCamera.h>
 #include <Stonefish/sensors/vision/EventBasedCamera.h>
 #include <Stonefish/sensors/scalar/Multibeam.h>
 #include <Stonefish/sensors/vision/Lidar.h>
@@ -143,6 +145,11 @@ std::unordered_map<std::string, std::tuple<sensor_msgs::msg::Image::SharedPtr, s
 std::unordered_map<std::string, std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::Image::SharedPtr>>& ROS2SimulationManager::GetSonarMsgPrototypes()
 {
     return sonarMsgPrototypes_;
+}
+
+std::unordered_map<std::string, SemanticCameraMsgs>& ROS2SimulationManager::GetSemanticCameraMsgPrototypes()
+{
+    return semanticCameraMsgPrototypes_;
 }
 
 void ROS2SimulationManager::AddROS2Robot(std::unique_ptr<ROS2Robot> robot)
@@ -945,6 +952,69 @@ void ROS2SimulationManager::SegmentationCameraImageReady(SegmentationCamera* cam
     imgPubs_.at(cam->GetName()).publish(img);
     std::static_pointer_cast<rclcpp::Publisher<sensor_msgs::msg::CameraInfo>>(pubs_.at(cam->GetName() + "/info"))->publish(*info);
     imgPubs_.at(cam->GetName()+"/display").publish(img2);
+}
+
+void ROS2SimulationManager::SemanticCameraImageReady(SemanticCamera* cam)
+{
+    SemanticCameraMsgs& msgs = semanticCameraMsgPrototypes_.at(cam->GetName());
+    rclcpp::Time stamp = nh_->get_clock()->now();
+
+    //Classes of the confidence channels: published once (latched), and again if they change
+    std::vector<unsigned short> classes = cam->GetClasses();
+    if(classes.empty())
+        return;
+    if(classes != msgs.classes)
+    {
+        msgs.classes = classes;
+        stonefish_ros2::msg::SemanticClasses cls;
+        cls.header.frame_id = msgs.gt->header.frame_id;
+        cls.header.stamp = stamp;
+        for(size_t i=0; i<classes.size(); ++i)
+        {
+            cls.ids.push_back(classes[i]);
+            cls.names.push_back(GetSemanticClassName(classes[i]));
+            glm::vec3 c = GetSemanticClassColor(classes[i]);
+            std_msgs::msg::ColorRGBA color;
+            color.r = c.r;
+            color.g = c.g;
+            color.b = c.b;
+            color.a = 1.f;
+            cls.colors.push_back(color);
+        }
+        std::static_pointer_cast<rclcpp::Publisher<stonefish_ros2::msg::SemanticClasses>>(pubs_.at(cam->GetName() + "/classes"))->publish(cls);
+
+        msgs.confidence->encoding = "32FC" + std::to_string(classes.size());
+        msgs.confidence->step = msgs.confidence->width * classes.size() * sizeof(float);
+        msgs.confidence->data.resize(msgs.confidence->step * msgs.confidence->height);
+    }
+
+    //Images (copied only when someone listens)
+    std::pair<std::string, unsigned int> images[4] = {{"/gt", SEMANTIC_GT}, {"/gt_color", SEMANTIC_GT}, 
+                                                      {"/pred", SEMANTIC_PREDICTION}, {"/pred_color", SEMANTIC_PREDICTION}};
+    sensor_msgs::msg::Image::SharedPtr imgs[4] = {msgs.gt, msgs.gtColor, msgs.pred, msgs.predColor};
+    for(unsigned int i=0; i<4; ++i)
+    {
+        image_transport::Publisher& pub = imgPubs_.at(cam->GetName() + images[i].first);
+        if(pub.getNumSubscribers() == 0)
+            continue;
+        const void* src = (i % 2 == 0) ? cam->GetImageDataPointer(images[i].second) : (void*)cam->GetDisplayDataPointer(images[i].second);
+        if(src == nullptr)
+            continue;
+        imgs[i]->header.stamp = stamp;
+        memcpy(imgs[i]->data.data(), src, imgs[i]->step * imgs[i]->height);
+        pub.publish(imgs[i]);
+    }
+
+    auto confPub = std::static_pointer_cast<rclcpp::Publisher<sensor_msgs::msg::Image>>(pubs_.at(cam->GetName() + "/confidence"));
+    if(confPub->get_subscription_count() > 0 && cam->GetImageDataPointer(SEMANTIC_CONFIDENCE) != nullptr)
+    {
+        msgs.confidence->header.stamp = stamp;
+        memcpy(msgs.confidence->data.data(), cam->GetImageDataPointer(SEMANTIC_CONFIDENCE), msgs.confidence->step * msgs.confidence->height);
+        confPub->publish(*msgs.confidence);
+    }
+
+    msgs.info->header.stamp = stamp;
+    std::static_pointer_cast<rclcpp::Publisher<sensor_msgs::msg::CameraInfo>>(pubs_.at(cam->GetName() + "/info"))->publish(*msgs.info);
 }
 
 void ROS2SimulationManager::EventBasedCameraOutputReady(EventBasedCamera* cam)

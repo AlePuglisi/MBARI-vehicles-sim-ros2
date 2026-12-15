@@ -464,6 +464,8 @@ std::vector<Renderable> Compound::Render(size_t partId)
         {
             item1.type = RenderableType::SOLID;
             item1.materialName = parts_.at(partId).solid->GetMaterial().name;
+            unsigned short partClass = parts_.at(partId).solid->GetSemanticClass();
+            item1.classId = partClass > 0 ? partClass : GetSemanticClass(); //A part can override the class of the compound
                 
             if(dm_ == DisplayMode::GRAPHICAL)
             {

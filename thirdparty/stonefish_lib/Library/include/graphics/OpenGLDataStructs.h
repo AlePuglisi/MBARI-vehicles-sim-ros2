@@ -84,6 +84,7 @@
 #define SSBO_PARTICLE_VEL       ((GLuint)8)
 #define SSBO_QTREE_INDIRECT     ((GLuint)9)
 #define SSBO_QTREE_SIZE         ((GLuint)10)
+#define SSBO_SEMANTIC_CONF      ((GLuint)11)
 
 //Light params
 #define MAX_POINT_LIGHTS        ((GLint)32)
@@ -518,6 +519,7 @@ namespace sf
         RenderableType type;
         int lookId;
         int objectId;
+        unsigned short classId; //Semantic class (0 = background/unlabelled)
         std::string materialName;
         glm::mat4 model;
         glm::vec3 cor;
@@ -531,6 +533,7 @@ namespace sf
             type = RenderableType::SOLID;
             lookId = -1;
             objectId = -1;
+            classId = 0;
             materialName = "";
             model = glm::mat4(1.f);
             cor = glm::vec3(0.f);
@@ -556,6 +559,14 @@ namespace sf
     
     //! An enum used to designate rendering quality.
     enum class RenderQuality {DISABLED, LOW, MEDIUM, HIGH};
+
+    //! An enum defining the motion of the ocean surface (geometrical waves, surface ripples and caustics).
+    enum class WaveMotion
+    {
+        PROPAGATING, //!< Wind-driven sea: all waves travel downwind (+X), so the surface pattern drifts (default).
+        STANDING,    //!< Waves travel in both directions along the wind axis: the surface moves in place, without drift.
+        STATIC       //!< The waves keep their shape and position and only rise and fall slightly in place (no drift); frozen with zero oscillation.
+    };
     
     //! A structure containing rendering settings.
     struct RenderSettings

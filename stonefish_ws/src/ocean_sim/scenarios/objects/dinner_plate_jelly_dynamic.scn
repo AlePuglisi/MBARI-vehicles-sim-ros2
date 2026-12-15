@@ -23,6 +23,7 @@
 
 		<material name="Jelly"/>
 		<look name="dinner_plate_jelly"/>
+		<semantic class="jellyfish"/>
 
 		<mass value="0.25"/>
 		<inertia xyz="1.0 1.0 1.0"/>

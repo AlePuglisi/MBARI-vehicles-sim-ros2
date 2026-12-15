@@ -114,17 +114,17 @@ void OpenGLOceanParticles::Draw(OpenGLView* view, OpenGLOcean* glOcn)
     renderShader->SetUniform("P", view->GetProjectionMatrix());
     renderShader->SetUniform("FC", view->GetLogDepthConstant());
     renderShader->SetUniform("eyePos", view->GetEyePosition());
-    renderShader->SetUniform("viewDir", view->GetLookingDirection());
+    renderShader->SetUniform("visibleRange", range_);
     renderShader->SetUniform("cWater", glOcn->GetLightAttenuation());
     renderShader->SetUniform("bWater", glOcn->GetLightScattering());
-    glOcn->SetupCausticsUniforms(renderShader.get());
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
     OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_2D, flakeTexture);
     OpenGLState::EnableBlend();
-    glBlendFunc(GL_ONE, GL_ONE);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); //Premultiplied alpha: particles partially hide the scene behind them
     OpenGLState::BindVertexArray(particleVAO_);
     glDrawElements(GL_TRIANGLES, nParticles_ * 6, GL_UNSIGNED_INT, 0);
     OpenGLState::BindVertexArray(0);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     OpenGLState::DisableBlend();
     OpenGLState::UnbindTexture(TEX_MAT_ALBEDO);
     OpenGLState::UseProgram(0);
@@ -139,6 +139,8 @@ void OpenGLOceanParticles::DrawId(OpenGLView* view, GLushort id)
     renderIdShader->SetUniform("P", view->GetProjectionMatrix());
     renderIdShader->SetUniform("FC", view->GetLogDepthConstant());
     renderIdShader->SetUniform("objectId", (GLuint)id);
+    renderIdShader->SetUniform("eyePos", view->GetEyePosition());
+    renderIdShader->SetUniform("visibleRange", range_);
 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
     OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_2D, flakeTexture);
@@ -176,12 +178,8 @@ void OpenGLOceanParticles::Init()
 
     sources.clear();
     sources.push_back(GLSLSource(GL_VERTEX_SHADER, "particle.vert"));
-    sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "lightingNoShadow.frag"));
     sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "oceanOptics.frag"));
-    sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "oceanSunlight.glsl"));
-    sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "oceanSurfaceFlat.glsl"));
     sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "oceanParticle.frag"));
-    sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, "materialUUv.frag"));
     
     renderShader = std::make_unique<GLSLShader>(sources, precompiled);
     renderShader->AddUniform("MV", ParameterType::MAT4);
@@ -189,37 +187,24 @@ void OpenGLOceanParticles::Init()
     renderShader->AddUniform("P", ParameterType::MAT4);
     renderShader->AddUniform("FC", ParameterType::FLOAT);
     renderShader->AddUniform("eyePos", ParameterType::VEC3);
-    renderShader->AddUniform("viewDir", ParameterType::VEC3);
-    renderShader->AddUniform("color", ParameterType::VEC4);
     renderShader->AddUniform("texAlbedo", ParameterType::INT);
-    renderShader->AddUniform("enableAlbedoTex", ParameterType::BOOLEAN);
-    renderShader->AddUniform("enableNormalTex", ParameterType::BOOLEAN);
-    renderShader->AddUniform("reflectivity", ParameterType::FLOAT);
+    renderShader->AddUniform("albedo", ParameterType::VEC3);
+    renderShader->AddUniform("visibleRange", ParameterType::FLOAT);
     renderShader->AddUniform("cWater", ParameterType::VEC3);
     renderShader->AddUniform("bWater", ParameterType::VEC3);
     renderShader->AddUniform("transmittance_texture", ParameterType::INT);
     renderShader->AddUniform("scattering_texture", ParameterType::INT);
     renderShader->AddUniform("irradiance_texture", ParameterType::INT);
-    renderShader->AddUniform("texCaustics", ParameterType::INT);
-    renderShader->AddUniform("causticsEnabled", ParameterType::BOOLEAN);
-    renderShader->AddUniform("causticsIntensity", ParameterType::FLOAT);
-    renderShader->AddUniform("causticsTileSizes", ParameterType::VEC3);
-    renderShader->AddUniform("causticsDepths", ParameterType::MAT4);
     renderShader->BindUniformBlock("SunSky", UBO_SUNSKY);
     renderShader->BindUniformBlock("Lights", UBO_LIGHTS);
     renderShader->BindShaderStorageBlock("Positions", SSBO_PARTICLE_POS);
 
     renderShader->Use();
     renderShader->SetUniform("texAlbedo", TEX_MAT_ALBEDO);
-    renderShader->SetUniform("enableAlbedoTex", true);
-    renderShader->SetUniform("enableNormalTex", false);
+    renderShader->SetUniform("albedo", glm::vec3(0.3f)); //Organic aggregates, greyish white
     renderShader->SetUniform("transmittance_texture", TEX_ATM_TRANSMITTANCE);
     renderShader->SetUniform("scattering_texture", TEX_ATM_SCATTERING);
     renderShader->SetUniform("irradiance_texture", TEX_ATM_IRRADIANCE);
-    renderShader->SetUniform("reflectivity", 0.f);
-    renderShader->SetUniform("color", glm::vec4(0.f,0.f,0.f,0.3f));
-    renderShader->SetUniform("texCaustics", TEX_CAUSTICS);
-    renderShader->SetUniform("causticsEnabled", false);
     OpenGLState::UseProgram(0);
 
     sources.clear();
@@ -233,6 +218,8 @@ void OpenGLOceanParticles::Init()
     renderIdShader->AddUniform("FC", ParameterType::FLOAT);
     renderIdShader->AddUniform("texAlbedo", ParameterType::INT);
     renderIdShader->AddUniform("objectId", ParameterType::UINT);
+    renderIdShader->AddUniform("eyePos", ParameterType::VEC3);
+    renderIdShader->AddUniform("visibleRange", ParameterType::FLOAT);
     renderIdShader->BindShaderStorageBlock("Positions", SSBO_PARTICLE_POS);
 
     renderIdShader->Use();

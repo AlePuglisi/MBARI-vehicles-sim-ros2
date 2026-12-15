@@ -6,6 +6,7 @@ out vec2 texCoord;
 out vec4 fragPos;
 out vec3 eyeSpaceNormal;
 out float logz;
+flat out vec4 particleCenter; //Position and radius of the particle (lighting is uniform over a particle)
 
 uniform mat4 MV;
 uniform mat4 iMV;
@@ -33,6 +34,7 @@ void main()
     texCoord = quadPos;
     fragPos = iMV * vertexPosEye; 
     eyeSpaceNormal = vec3(0.0,0.0,1.0);
+    particleCenter = particlePosSize;
     
     //Compute projected position
     gl_Position = P * vertexPosEye;

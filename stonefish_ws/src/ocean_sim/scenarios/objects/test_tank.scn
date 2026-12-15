@@ -19,6 +19,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="PoolTexture"/>
+		<semantic class="tank"/>
 		<world_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -29,6 +30,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="Black"/>
+		<semantic class="tank"/>
 		<world_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -39,6 +41,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="Black"/>
+		<semantic class="tank"/>
 		<world_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -49,6 +52,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="Alluminium"/>
+		<semantic class="tank"/>
 		<world_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -59,6 +63,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="Gray"/>
+		<semantic class="tank"/>
 		<world_transform xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 	</static>
 

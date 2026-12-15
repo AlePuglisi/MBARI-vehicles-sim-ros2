@@ -139,6 +139,21 @@ namespace sf
          \return success
          */
         virtual bool ParseLooks(XMLElement* element);
+
+        //! A method used to parse the definitions of semantic classes (names and colors used by semantic cameras).
+        /*!
+         \param element a pointer to the XML node
+         \return success
+         */
+        virtual bool ParseSemanticClasses(XMLElement* element);
+
+        //! A method used to parse the semantic class of an object (child element <semantic class="..."/>).
+        /*!
+         \param element a pointer to the XML node of the object
+         \param classId a reference to the variable receiving the class id (unchanged if not defined)
+         \return success (false if the class is defined incorrectly)
+         */
+        bool ParseSemanticClass(XMLElement* element, unsigned short& classId);
         
         //! A method used to parse a definition of a velocity field (current, wind).
         /*!

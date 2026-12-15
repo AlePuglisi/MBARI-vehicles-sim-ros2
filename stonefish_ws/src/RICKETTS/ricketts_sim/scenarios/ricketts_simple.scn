@@ -25,6 +25,8 @@
 	</looks>
 
 	<robot name="ricketts" fixed="false" self_collisions="false">
+		<!-- Semantic class of all links (see ocean_sim/scenarios/common/semantic_classes.scn) -->
+		<semantic class="rov"/>
 
 		<!--   RICKETTS BASE  -->
 		<base_link name="Base" type="compound" physics="submerged">

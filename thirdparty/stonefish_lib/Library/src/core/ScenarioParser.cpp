@@ -178,6 +178,18 @@ bool ScenarioParser::Parse(std::string filename)
             element = element->NextSiblingElement("looks");
         }
     }
+
+    //Load semantic classes (optional, before the objects that refer to them by name)
+    element = root->FirstChildElement("semantic_classes");
+    while(element != nullptr)
+    {
+        if(!ParseSemanticClasses(element))
+        {
+            log.Print(MessageType::ERROR, "Semantic classes not properly defined!");
+            return false;
+        }
+        element = element->NextSiblingElement("semantic_classes");
+    }
         
     //Load static objects (optional)
     element = root->FirstChildElement("static");
@@ -614,13 +626,31 @@ bool ScenarioParser::ParseEnvironment(XMLElement* element)
         log.Print(MessageType::INFO, "Ocean simulation enabled.");
         //Basic setup
         Scalar wavesHeight(0);
+        WaveMotion wavesMotion = WaveMotion::PROPAGATING;
+        Scalar wavesOscillation(-1); //Negative = library default
         Scalar waterDensity(1000);
         Scalar waterTemperature(15.0);
         Scalar jerlov(0.2);
 
-        if((item = ocean->FirstChildElement("waves")) != nullptr
-            && item->QueryAttribute("height", &wavesHeight) == XML_SUCCESS
-            && wavesHeight > Scalar(0))
+        if((item = ocean->FirstChildElement("waves")) != nullptr)
+        {
+            item->QueryAttribute("height", &wavesHeight);
+            const char* motion = nullptr;
+            if(item->QueryStringAttribute("motion", &motion) == XML_SUCCESS)
+            {
+                std::string motionStr(motion);
+                if(motionStr == "propagating")
+                    wavesMotion = WaveMotion::PROPAGATING;
+                else if(motionStr == "standing")
+                    wavesMotion = WaveMotion::STANDING;
+                else if(motionStr == "static")
+                    wavesMotion = WaveMotion::STATIC;
+                else
+                    log.Print(MessageType::WARNING, "Unknown wave motion '%s' - using 'propagating' (options: propagating, standing, static).", motion);
+            }
+            item->QueryAttribute("oscillation", &wavesOscillation);
+        }
+        if(wavesHeight > Scalar(0))
             log.Print(MessageType::INFO, "Using ocean surface with geometrical waves.");
         else
             log.Print(MessageType::INFO, "Using flat ocean surface.");
@@ -636,6 +666,18 @@ bool ScenarioParser::ParseEnvironment(XMLElement* element)
         sm_->EnableOcean(wavesHeight, sm_->GetMaterialManager()->GetFluid(waterName));
         sm_->GetOcean()->SetWaterType(jerlov);
         sm_->GetOcean()->SetConditions(waterTemperature);
+        sm_->GetOcean()->SetWaveMotion(wavesMotion);
+        if(wavesOscillation >= Scalar(0))
+            sm_->GetOcean()->SetStaticOscillation(wavesOscillation);
+        if(wavesMotion == WaveMotion::STANDING)
+            log.Print(MessageType::INFO, "Ocean surface moving in place (standing waves).");
+        else if(wavesMotion == WaveMotion::STATIC)
+        {
+            if(sm_->GetOcean()->GetStaticOscillation() > Scalar(0))
+                log.Print(MessageType::INFO, "Ocean surface static: waves rising and falling in place (oscillation %1.2lf).", (double)sm_->GetOcean()->GetStaticOscillation());
+            else
+                log.Print(MessageType::INFO, "Ocean surface frozen (static waves, no oscillation).");
+        }
         
         //Particles
         bool particles = true;
@@ -931,6 +973,87 @@ std::unique_ptr<VelocityField> ScenarioParser::ParseVelocityField(XMLElement* el
     }
 }
 
+bool ScenarioParser::ParseSemanticClasses(XMLElement* element)
+{
+    XMLElement* item = element->FirstChildElement("class");
+    while(item != nullptr)
+    {
+        int id;
+        if(item->QueryIntAttribute("id", &id) != XML_SUCCESS || id < 0 || id > 65535)
+        {
+            log.Print(MessageType::ERROR, "Semantic class without a valid id (0-65535)!");
+            return false;
+        }
+        const char* name = nullptr;
+        std::string nameStr = item->QueryStringAttribute("name", &name) == XML_SUCCESS ? std::string(name) : std::string("");
+        
+        //Color: rgb="R G B" with components 0-1 (or 0-255 if any is greater than 1); generated from the id if not defined
+        glm::vec3 color(-1.f);
+        const char* rgb = nullptr;
+        if(item->QueryStringAttribute("rgb", &rgb) == XML_SUCCESS)
+        {
+            if(sscanf(rgb, "%f %f %f", &color.r, &color.g, &color.b) != 3)
+            {
+                log.Print(MessageType::ERROR, "Color of semantic class %d not properly defined!", id);
+                return false;
+            }
+            if(glm::any(glm::greaterThan(color, glm::vec3(1.f))))
+                color /= 255.f;
+        }
+
+        if(!sm_->DefineSemanticClass((unsigned short)id, nameStr, color))
+        {
+            log.Print(MessageType::ERROR, "Name '%s' of semantic class %d already used by another class!", nameStr.c_str(), id);
+            return false;
+        }
+        log.Print(MessageType::INFO, "Semantic class %d '%s' defined.", id, nameStr.c_str());
+        item = item->NextSiblingElement("class");
+    }
+    return true;
+}
+
+bool ScenarioParser::ParseSemanticClass(XMLElement* element, unsigned short& classId)
+{
+    XMLElement* item = element->FirstChildElement("semantic");
+    if(item == nullptr)
+        return true;
+    
+    const char* cls = nullptr;
+    if(item->QueryStringAttribute("class", &cls) != XML_SUCCESS)
+    {
+        log.Print(MessageType::ERROR, "Semantic class of object not defined (attribute 'class' missing)!");
+        return false;
+    }
+    std::string clsStr(cls);
+    char* end = nullptr;
+    long id = strtol(clsStr.c_str(), &end, 10);
+    if(!clsStr.empty() && *end == '\0') //Number
+    {
+        if(id < 0 || id > 65535)
+        {
+            log.Print(MessageType::ERROR, "Semantic class id %ld out of range (0-65535)!", id);
+            return false;
+        }
+        classId = (unsigned short)id;
+    }
+    else if(!sm_->FindSemanticClass(clsStr, classId)) //Name not defined: the class gets the first id above the defined ones
+    {
+        unsigned int newId = 1;
+        const auto& classes = sm_->GetSemanticClasses();
+        if(!classes.empty())
+            newId = std::max(newId, (unsigned int)classes.rbegin()->first + 1);
+        if(newId > 65535)
+        {
+            log.Print(MessageType::ERROR, "No free id for semantic class '%s'!", clsStr.c_str());
+            return false;
+        }
+        sm_->DefineSemanticClass((unsigned short)newId, clsStr);
+        classId = (unsigned short)newId;
+        log.Print(MessageType::WARNING, "Semantic class '%s' not defined in <semantic_classes> - assigned id %u.", clsStr.c_str(), newId);
+    }
+    return true;
+}
+
 bool ScenarioParser::ParseStatic(XMLElement* element)
 {
     //---- Basic ----
@@ -1177,6 +1300,15 @@ bool ScenarioParser::ParseStatic(XMLElement* element)
         }
         item = item->NextSiblingElement("comm");
     }
+
+    //---- Semantic class ----
+    unsigned short classId = 0;
+    if(!ParseSemanticClass(element, classId))
+    {
+        log.Print(MessageType::ERROR, "Semantic class of static body '%s' not properly defined!", objectName.c_str());
+        return false;
+    }
+    object->SetSemanticClass(classId);
 
     //---- Add to world ----
     sm_->AddStaticEntity(std::move(object), trans);
@@ -1504,6 +1636,15 @@ bool ScenarioParser::ParseAnimated(XMLElement* element)
         }
         item = item->NextSiblingElement("comm");
     }
+
+    //---- Semantic class ----
+    unsigned short classId = 0;
+    if(!ParseSemanticClass(element, classId))
+    {
+        log.Print(MessageType::ERROR, "Semantic class of animated body '%s' not properly defined!", objectName.c_str());
+        return false;
+    }
+    object->SetSemanticClass(classId);
 
     //---- Add to world ----
     sm_->AddAnimatedEntity(std::move(object));
@@ -2109,6 +2250,15 @@ std::unique_ptr<SolidEntity> ScenarioParser::ParseSolid(XMLElement* element, std
             solid->SetContactProperties(true, contactK, contactD);
         }
     }
+
+    //Semantic class
+    unsigned short classId = 0;
+    if(!ParseSemanticClass(element, classId))
+    {
+        log.Print(MessageType::ERROR, "Semantic class of rigid body '%s' not properly defined!", solidName.c_str());
+        return nullptr;
+    }
+    solid->SetSemanticClass(classId);
     return solid;
 }
 
@@ -2195,6 +2345,22 @@ bool ScenarioParser::ParseRobot(XMLElement* element)
             return false;
         }        
         item = item->NextSiblingElement("link");
+    }
+    
+    //Semantic class of the robot: applies to the links that do not define their own
+    unsigned short robotClass = 0;
+    if(!ParseSemanticClass(element, robotClass))
+    {
+        log.Print(MessageType::ERROR, "Semantic class of robot '%s' not properly defined!", robotName.c_str());
+        return false;
+    }
+    if(robotClass > 0)
+    {
+        if(baseLink->GetSemanticClass() == 0)
+            baseLink->SetSemanticClass(robotClass);
+        for(size_t i=0; i<links.size(); ++i)
+            if(links[i]->GetSemanticClass() == 0)
+                links[i]->SetSemanticClass(robotClass);
     }
     
     robot->DefineLinks(std::move(baseLink), std::move(links), selfCollisions);

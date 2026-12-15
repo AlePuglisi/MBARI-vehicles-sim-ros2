@@ -33,14 +33,28 @@ uniform sampler2D texSpectrum34;
 uniform vec4 inverseGridSizes;
 uniform float fftSize;
 uniform float t;
+uniform float oscTime;      // time of the in-place oscillation of a static surface [s]
+uniform float oscAmplitude; // relative amplitude of the in-place oscillation (0 = surface frozen at time t)
+
+// Phase of the in-place oscillation, identical for k and -k (n = wave vector in grid units)
+float oscPhase(vec2 n, float band)
+{
+	n = (n.x < 0.0 || (n.x == 0.0 && n.y < 0.0)) ? -n : n;
+	return 6.2831853 * fract(sin(dot(n, vec2(12.9898, 78.233)) + band * 37.719) * 43758.5453);
+}
 
 // h(k,t), complex number
-vec2 getSpectrum(float k, vec2 s0, vec2 s0c) 
+vec2 getSpectrum(float k, vec2 s0, vec2 s0c, vec2 n, float band) 
 {
 	float w = sqrt(9.81 * k * (1.0 + k * k / (370.0 * 370.0)));
 	float c = cos(w * t);
 	float s = sin(w * t);
-	return vec2((s0.x + s0c.x) * c - (s0.y + s0c.y) * s, (s0.x - s0c.x) * s + (s0.y - s0c.y) * c);
+	vec2 h = vec2((s0.x + s0c.x) * c - (s0.y + s0c.y) * s, (s0.x - s0c.x) * s + (s0.y - s0c.y) * c);
+	// Static surface: every wave keeps its position and only rises and falls in place.
+	// The factor is real and the same for k and -k, so the field stays real and nothing travels.
+	if(oscAmplitude > 0.0)
+		h *= 1.0 + oscAmplitude * cos(w * oscTime + oscPhase(n, band));
+	return h;
 }
 
 vec2 i(vec2 z) 
@@ -74,10 +88,11 @@ void main()
 	float K4 = length(k4);
 
 	// h(k,t)
-	vec2 h1 = getSpectrum(K1, s12.xy, s12c.xy);
-	vec2 h2 = getSpectrum(K2, s12.zw, s12c.zw);
-	vec2 h3 = getSpectrum(K3, s34.xy, s34c.xy);
-	vec2 h4 = getSpectrum(K4, s34.zw, s34c.zw);
+	vec2 n = vec2(x, y) * fftSize;
+	vec2 h1 = getSpectrum(K1, s12.xy, s12c.xy, n, 0.0);
+	vec2 h2 = getSpectrum(K2, s12.zw, s12c.zw, n, 1.0);
+	vec2 h3 = getSpectrum(K3, s34.xy, s34c.xy, n, 2.0);
+	vec2 h4 = getSpectrum(K4, s34.zw, s34c.zw, n, 3.0);
 
 	// h(K,t) for 4 Grids (with different Lx Lz)
 	fragColor[0] = vec4(h1 + i(h2), h3 + i(h4)); // Tes01 eq19

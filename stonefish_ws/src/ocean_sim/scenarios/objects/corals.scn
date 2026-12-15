@@ -33,6 +33,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="0.98 -3.25 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralBrain_Brown02" type="model">
@@ -42,6 +43,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="0.9 -2.18 8.15" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralBrain_Brown03" type="model">
@@ -51,6 +53,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="1.45 -2.45 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralBrain_Brown04" type="model">
@@ -60,6 +63,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="0.66 -2.61 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -70,6 +74,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="-0.19 -0.1 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralTubolar_Yellow02" type="model">
@@ -79,6 +84,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="1.78 -3.28 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -89,6 +95,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors2"/>
+		<semantic class="coral"/>
 		<world_transform xyz="0.85 -0.8 8.0" rpy="0.0 0.0 0.0"/>
 	</static>
     <static name="CoralTubolarBig_Red02" type="model">
@@ -98,6 +105,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors2"/>
+		<semantic class="coral"/>
 		<world_transform xyz="1.0 -2.56 8.15" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -108,6 +116,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="2.19 -2.52 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
     <static name="CoralTubolarBig_Yellow02" type="model">
@@ -117,6 +126,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="coral"/>
 		<world_transform xyz="2.65 -2.09 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -127,6 +137,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralColors1"/>
+		<semantic class="sponge"/>
 		<world_transform xyz="1.31 -1.41 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -137,6 +148,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralTree"/>
+		<semantic class="coral"/>
 		<world_transform xyz="1.96 0.29 7.8" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -157,6 +169,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="GiantClamInside"/>
+		<semantic class="clam"/>
 		<world_transform xyz="0.0 -2.0 8.3" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="GIantClam01_outside" type="model">
@@ -166,6 +179,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="GiantClamOutside"/>
+		<semantic class="clam"/>
 		<world_transform xyz="0.0 -2.0 8.3" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -176,6 +190,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFrame"/>
+		<semantic class="restoration_frame"/>
 		<world_transform xyz="3.0 6.0 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestorationFiducial_A" type="model">
@@ -185,6 +200,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFiducialA"/>
+		<semantic class="fiducial_marker"/>
 		<world_transform xyz="3.0 6.0 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestorationCorals_A" type="model">
@@ -194,6 +210,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralCoralsA"/>
+		<semantic class="coral"/>
 		<world_transform xyz="3.0 6.0 8.2" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -204,6 +221,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFrame"/>
+		<semantic class="restoration_frame"/>
 		<world_transform xyz="8.0 8.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestorationFiducial_B" type="model">
@@ -213,6 +231,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFiducialA"/>
+		<semantic class="fiducial_marker"/>
 		<world_transform xyz="8.0 8.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestoration01Corals_B" type="model">
@@ -222,6 +241,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralCoralsB"/>
+		<semantic class="coral"/>
 		<world_transform xyz="8.0 8.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 
@@ -232,6 +252,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFrame"/>
+		<semantic class="restoration_frame"/>
 		<world_transform xyz="6.5 3.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestorationFiducial_C" type="model">
@@ -241,6 +262,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralFiducialA"/>
+		<semantic class="fiducial_marker"/>
 		<world_transform xyz="6.5 3.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 	<static name="CoralRestoration01Corals_C" type="model">
@@ -250,6 +272,7 @@
 		</physical>
 		<material name="Neutral"/>
 		<look name="CoralCoralsC"/>
+		<semantic class="coral"/>
 		<world_transform xyz="6.5 3.0 8.1" rpy="0.0 0.0 0.0"/>
 	</static>
 

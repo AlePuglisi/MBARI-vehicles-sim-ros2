@@ -38,6 +38,7 @@
 #include "graphics/OpenGLThermalCamera.h"
 #include "graphics/OpenGLOpticalFlowCamera.h"
 #include "graphics/OpenGLSegmentationCamera.h"
+#include "graphics/OpenGLSemanticCamera.h"
 #include "graphics/OpenGLEventBasedCamera.h"
 #include "graphics/OpenGLSonar.h"
 #include "graphics/OpenGLAtmosphere.h"
@@ -66,6 +67,7 @@ OpenGLPipeline::OpenGLPipeline(RenderSettings s, HelperSettings h) : rSettings_(
     OpenGLThermalCamera::Init();
     OpenGLOpticalFlowCamera::Init();
     OpenGLSegmentationCamera::Init();
+    OpenGLSemanticCamera::Init();
     OpenGLEventBasedCamera::Init();
     OpenGLSonar::Init();
     OpenGLOceanParticles::Init();
@@ -97,6 +99,7 @@ OpenGLPipeline::~OpenGLPipeline()
     OpenGLThermalCamera::Destroy();
     OpenGLOpticalFlowCamera::Destroy();
     OpenGLSegmentationCamera::Destroy();
+    OpenGLSemanticCamera::Destroy();
     OpenGLEventBasedCamera::Destroy();
     OpenGLSonar::Destroy();
     OpenGLOceanParticles::Destroy();
@@ -551,6 +554,16 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                 OpenGLSegmentationCamera* camera = static_cast<OpenGLSegmentationCamera*>(view);
                 //Draw objects and compute camera data
                 camera->ComputeOutput(drawingQueueCopy_, ocean);
+                //Draw camera output
+                camera->DrawLDR(screenFBO_, true);
+            }
+            break;
+            
+            case ViewType::SEMANTIC_CAMERA:
+            {
+                OpenGLSemanticCamera* camera = static_cast<OpenGLSemanticCamera*>(view);
+                //Draw objects and compute camera data
+                camera->ComputeOutput(drawingQueueCopy_);
                 //Draw camera output
                 camera->DrawLDR(screenFBO_, true);
             }

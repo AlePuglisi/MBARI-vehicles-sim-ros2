@@ -36,6 +36,7 @@ Entity::Entity(std::string_view uniqueName)
 {
     name_ = SimulationApp::GetApp()->GetSimulationManager()->GetNameManager()->AddName(uniqueName);
     renderable_ = true;
+    semanticClass_ = 0;
 }
 
 Entity::~Entity()
@@ -52,6 +53,16 @@ void Entity::SetRenderable(bool render)
 bool Entity::IsRenderable() const
 {
     return renderable_;
+}
+
+void Entity::SetSemanticClass(unsigned short classId)
+{
+    semanticClass_ = classId;
+}
+
+unsigned short Entity::GetSemanticClass() const
+{
+    return semanticClass_;
 }
 
 const std::string& Entity::GetName() const

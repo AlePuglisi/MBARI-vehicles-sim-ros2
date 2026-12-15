@@ -52,9 +52,12 @@
 #define CAUSTICS_BANDS          2       //Number of wave bands used to compute caustics
 #define CAUSTICS_PLANES         4       //Number of receiver planes per wave band
 #define CAUSTICS_MAP_SIZE       1024    //Resolution of the caustic maps (2x supersampled) [texels]
-#define CAUSTICS_GRID_MARGIN    8       //Extra cells around the wave tile, covering rays leaving the tile
+#define CAUSTICS_GRID_SUBDIV    1       //Number of rays per FFT texel along each axis (2 gives slightly smoother lines for 4x the cost)
+#define CAUSTICS_GRID_MARGIN    (8 * CAUSTICS_GRID_SUBDIV) //Extra cells around the wave tile, covering rays leaving the tile
 #define CAUSTICS_MAX_INTENSITY  64.f    //Limit of light concentration in a single texel
+#define CAUSTICS_WAVE_LOD       1       //Mipmap level of the waves used for caustics (low-pass filter removing the unresolved shortest waves)
 #define CAUSTICS_MAX_LOD        5       //Last mipmap level of the caustic maps (fixed by the mipmap shader, caustics fade out beyond it)
+#define OSCILLATION_FADE_TIME   2.f     //Time to fade the in-place oscillation of a static surface in or out [s]
 
 namespace sf
 {
@@ -90,6 +93,15 @@ OpenGLOcean::OpenGLOcean(GLfloat size)
     causticsVAO_ = 0;
     causticsEBO_ = 0;
     causticsIndexCount_ = 0;
+    causticsFrozen_ = false;
+    causticsSunDir_ = glm::vec3(0.f);
+    spectrumSeed_ = 1234;
+    waveMotion_ = WaveMotion::PROPAGATING;
+    staticOscillation_ = 0.25f;
+    oscillationTime_ = 0.f;
+    oscillationBlend_ = 0.f;
+    spectrumOutdated_ = false;
+    wavesComputed_ = false;
 
     //Create simulation textures
     oceanTextures_[3] = OpenGLContent::GenerateTexture(GL_TEXTURE_2D_ARRAY, glm::uvec3(params_.fftSize, params_.fftSize, layers), 
@@ -128,6 +140,8 @@ OpenGLOcean::OpenGLOcean(GLfloat size)
     oceanShaders_["init"]->AddUniform("inverseGridSizes", ParameterType::VEC4);
     oceanShaders_["init"]->AddUniform("fftSize", ParameterType::FLOAT);
     oceanShaders_["init"]->AddUniform("t", ParameterType::FLOAT);
+    oceanShaders_["init"]->AddUniform("oscTime", ParameterType::FLOAT);
+    oceanShaders_["init"]->AddUniform("oscAmplitude", ParameterType::FLOAT);
     
     std::vector<GLSLSource> sources;
     sources.push_back(GLSLSource(GL_VERTEX_SHADER, "saq.vert"));
@@ -414,6 +428,36 @@ GLfloat OpenGLOcean::GetCausticsIntensity() const
     return causticsIntensity_;
 }
 
+void OpenGLOcean::SetWaveMotion(WaveMotion motion)
+{
+    //A static surface keeps the spectrum it had, so that it can be frozen and released without a jump
+    if(motion != WaveMotion::STATIC)
+    {
+        bool propagate = motion == WaveMotion::PROPAGATING;
+        if(propagate != params_.propagate)
+        {
+            params_.propagate = propagate;
+            spectrumOutdated_ = true; //Regenerated in Simulate(), where the OpenGL state can be changed safely
+        }
+    }
+    waveMotion_ = motion;
+}
+
+WaveMotion OpenGLOcean::GetWaveMotion() const
+{
+    return waveMotion_;
+}
+
+void OpenGLOcean::SetStaticOscillation(GLfloat a)
+{
+    staticOscillation_ = glm::clamp(a, 0.f, 1.f);
+}
+
+GLfloat OpenGLOcean::GetStaticOscillation() const
+{
+    return staticOscillation_;
+}
+
 bool OpenGLOcean::InitializeCaustics()
 {
     //Shader splatting the refracted sun rays onto the receiver planes
@@ -435,6 +479,7 @@ bool OpenGLOcean::InitializeCaustics()
     shader->AddUniform("planeDepth", ParameterType::FLOAT);
     shader->AddUniform("sunDir", ParameterType::VEC3);
     shader->AddUniform("refrShift", ParameterType::VEC2);
+    shader->AddUniform("waveLod", ParameterType::FLOAT);
     shader->AddUniform("maxIntensity", ParameterType::FLOAT);
     oceanShaders_["caustics"] = std::move(shader);
 
@@ -479,7 +524,7 @@ bool OpenGLOcean::InitializeCaustics()
     }
 
     //Grid of rays, two triangles per cell (vertex positions are generated in the shader)
-    GLuint rowLength = (GLuint)params_.fftSize + 2 * CAUSTICS_GRID_MARGIN + 1;
+    GLuint rowLength = (GLuint)params_.fftSize * CAUSTICS_GRID_SUBDIV + 2 * CAUSTICS_GRID_MARGIN + 1;
     std::vector<GLuint> indices;
     indices.reserve((rowLength - 1) * (rowLength - 1) * 6);
     for(GLuint j = 0; j < rowLength - 1; ++j)
@@ -511,8 +556,20 @@ void OpenGLOcean::ComputeCausticsDepths()
     //A surface with curvature k focuses vertical sunlight at depth 1/((1-1/n)*k).
     //The focal depth of each band is estimated from its RMS curvature and the receiver
     //planes are distributed around it, to capture the formation and decay of caustics.
+    //The waves are low-pass filtered by the mipmaps used to trace the rays (2x2 box filter per level),
+    //which is taken into account, otherwise the shortest waves would dominate the curvature.
     const float alpha = 1.f - 1.f/1.33f;
     const float planes[CAUSTICS_PLANES] = {0.25f, 0.5f, 1.f, 2.f};
+    const int nyquist = (params_.fftSize >> CAUSTICS_WAVE_LOD)/2;
+    auto filter = [&](int i) //Amplitude response of the mipmap filter along one axis
+    {
+        if(abs(i) >= nyquist)
+            return 0.0;
+        double h = 1.0;
+        for(int l = 0; l < CAUSTICS_WAVE_LOD; ++l)
+            h *= cos(M_PI * i * (1 << l)/params_.fftSize);
+        return h;
+    };
 
     for(unsigned int b = 0; b < CAUSTICS_BANDS; ++b)
     {
@@ -526,9 +583,12 @@ void OpenGLOcean::ComputeCausticsDepths()
             for(int x = 0; x < params_.fftSize; ++x)
             {
                 int offset = 4 * (x + y * params_.fftSize) + component;
-                double kx = 2.0 * M_PI * (x >= params_.fftSize / 2 ? x - params_.fftSize : x) / params_.gridSizes[band];
-                double ky = 2.0 * M_PI * (y >= params_.fftSize / 2 ? y - params_.fftSize : y) / params_.gridSizes[band];
-                double h2 = 2.0 * (spectrum[offset] * spectrum[offset] + spectrum[offset+1] * spectrum[offset+1]);
+                int i = x >= params_.fftSize / 2 ? x - params_.fftSize : x;
+                int j = y >= params_.fftSize / 2 ? y - params_.fftSize : y;
+                double H = filter(i) * filter(j);
+                double kx = 2.0 * M_PI * i / params_.gridSizes[band];
+                double ky = 2.0 * M_PI * j / params_.gridSizes[band];
+                double h2 = 2.0 * (spectrum[offset] * spectrum[offset] + spectrum[offset+1] * spectrum[offset+1]) * H * H;
                 curvatureVariance += 0.5 * (kx*kx*kx*kx + ky*ky*ky*ky) * h2;
             }
         }
@@ -555,10 +615,17 @@ void OpenGLOcean::UpdateCaustics(glm::vec3 sunDirection)
         return;
     }
 
+    //A frozen surface produces static caustics: the maps are only recomputed when the sun moves
+    bool frozen = waveMotion_ == WaveMotion::STATIC && staticOscillation_ <= 0.f;
+    if(frozen && causticsReady_ && causticsFrozen_ && sunDirection == causticsSunDir_)
+        return;
+
     //When the maps are valid only one wave band is refreshed per frame, which halves the cost.
     //The patterns change slowly compared to the frame rate, so the difference is not visible.
-    unsigned int firstBand = causticsReady_ ? causticsFrame_ % CAUSTICS_BANDS : 0;
-    unsigned int lastBand = causticsReady_ ? firstBand + 1 : CAUSTICS_BANDS;
+    //All bands are refreshed when the surface is frozen, so that the maps match the frozen waves.
+    bool partial = causticsReady_ && !frozen;
+    unsigned int firstBand = partial ? causticsFrame_ % CAUSTICS_BANDS : 0;
+    unsigned int lastBand = partial ? firstBand + 1 : CAUSTICS_BANDS;
     ++causticsFrame_;
 
     //Sun ray refracted by a flat surface
@@ -576,11 +643,12 @@ void OpenGLOcean::UpdateCaustics(glm::vec3 sunDirection)
     OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
     shader->Use();
     shader->SetUniform("texWaveFFT", TEX_POSTPROCESS1);
-    shader->SetUniform("gridRes", (GLint)params_.fftSize);
+    shader->SetUniform("gridRes", (GLint)(params_.fftSize * CAUSTICS_GRID_SUBDIV));
     shader->SetUniform("gridMargin", (GLint)CAUSTICS_GRID_MARGIN);
     shader->SetUniform("mapRes", (GLint)CAUSTICS_MAP_SIZE);
     shader->SetUniform("sunDir", sunDirection);
     shader->SetUniform("refrShift", refrShift);
+    shader->SetUniform("waveLod", (GLfloat)CAUSTICS_WAVE_LOD);
     shader->SetUniform("maxIntensity", CAUSTICS_MAX_INTENSITY);
     OpenGLState::BindVertexArray(causticsVAO_);
 
@@ -620,6 +688,8 @@ void OpenGLOcean::UpdateCaustics(glm::vec3 sunDirection)
     glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_FRAMEBUFFER_BARRIER_BIT);
     OpenGLState::UseProgram(0);
     causticsReady_ = true;
+    causticsFrozen_ = frozen;
+    causticsSunDir_ = sunDirection;
 }
 
 void OpenGLOcean::SetupCausticsUniforms(GLSLShader* shader)
@@ -681,7 +751,27 @@ void OpenGLOcean::InitializeSimulation()
                                                  GL_RGBA16F, GL_RGBA, GL_FLOAT, params_.spectrum34.data(), FilteringMode::NEAREST, true);
     oceanTextures_[2] = OpenGLContent::GenerateTexture(GL_TEXTURE_3D, glm::uvec3(params_.slopeVarianceSize, params_.slopeVarianceSize, params_.slopeVarianceSize), 
                                                  GL_RG16F, GL_RG, GL_FLOAT, NULL, FilteringMode::BILINEAR, false);
-    
+    GenerateSlopeVarianceTexture();
+}
+
+void OpenGLOcean::UpdateWavesSpectrum()
+{
+    GenerateWavesSpectrum();
+    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[0]);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, params_.fftSize, params_.fftSize, GL_RGBA, GL_FLOAT, params_.spectrum12.data());
+    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[1]);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, params_.fftSize, params_.fftSize, GL_RGBA, GL_FLOAT, params_.spectrum34.data());
+    OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
+    GenerateSlopeVarianceTexture();
+
+    if(causticsTexture_ != 0)
+        ComputeCausticsDepths();
+    causticsReady_ = false; //Full refresh of the caustic maps
+    wavesComputed_ = false; //Waves have to be recomputed even if the surface is static
+}
+
+void OpenGLOcean::GenerateSlopeVarianceTexture()
+{
     //Generate variances
     float slopeVarianceDelta = ComputeSlopeVariance();
     
@@ -713,88 +803,108 @@ void OpenGLOcean::InitializeSimulation()
 
 void OpenGLOcean::Simulate(GLfloat dt)
 {	
-    OpenGLState::DisableDepthTest();
-    OpenGLState::DisableCullFace();
-    
-    static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->BindBaseVertexArray();
-    
-    //Init -> one triangle -> multiple outputs
-    OpenGLState::BindFramebuffer(oceanFBOs_[0]);
-    OpenGLState::Viewport(0, 0, params_.fftSize, params_.fftSize);
-    oceanShaders_["init"]->Use();
-    oceanShaders_["init"]->SetUniform("texSpectrum12", TEX_POSTPROCESS1);
-    oceanShaders_["init"]->SetUniform("texSpectrum34", TEX_POSTPROCESS2);
-    oceanShaders_["init"]->SetUniform("fftSize", (GLfloat)params_.fftSize);
-    oceanShaders_["init"]->SetUniform("inverseGridSizes", glm::vec4(2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[0],
-                                                              2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[1],
-                                                              2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[2],
-                                                              2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[3]));
-    oceanShaders_["init"]->SetUniform("t", params_.t);
-    params_.t += dt;
-    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[0]);
-    OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D, oceanTextures_[1]);
-    glDrawArrays(GL_TRIANGLES, 0, 3); //1 Layer
-    
-    //FFT passes -> multiple triangles -> multiple layers
-    OpenGLState::BindFramebuffer(oceanFBOs_[1]);
-    OpenGLState::Viewport(0, 0, params_.fftSize, params_.fftSize);
-    
-    oceanShaders_["fftx"]->Use();
-    oceanShaders_["fftx"]->SetUniform("texButterfly", TEX_POSTPROCESS1);
-    oceanShaders_["fftx"]->SetUniform("texSource", TEX_POSTPROCESS2);
-    
-    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[5]);
-    OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
-    
-    for(unsigned int i = 0; i < params_.passes; ++i)
+    if(spectrumOutdated_)
     {
-        oceanShaders_["fftx"]->SetUniform("pass", ((float)i + 0.5f)/(float)params_.passes);
-        if(i%2 == 0)
-        {
-            OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
-            glDrawBuffer(GL_COLOR_ATTACHMENT1);
-        }
-        else
-        {
-            OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[4]);
-            glDrawBuffer(GL_COLOR_ATTACHMENT0);
-        }
-        glDrawArrays(GL_TRIANGLES, 0, 3 * 3); //3 Layers
+        UpdateWavesSpectrum();
+        spectrumOutdated_ = false;
     }
 
-    oceanShaders_["ffty"]->Use();
-    oceanShaders_["ffty"]->SetUniform("texButterfly", TEX_POSTPROCESS1);
-    oceanShaders_["ffty"]->SetUniform("texSource", TEX_POSTPROCESS2);
+    //The oscillation of a static surface fades in and out, so that switching modes does not make the waves jump
+    GLfloat blendTarget = waveMotion_ == WaveMotion::STATIC ? 1.f : 0.f;
+    oscillationBlend_ += glm::clamp(blendTarget - oscillationBlend_, -dt/OSCILLATION_FADE_TIME, dt/OSCILLATION_FADE_TIME);
+    GLfloat oscAmplitude = staticOscillation_ * oscillationBlend_;
     
-    for(unsigned int i = params_.passes; i < 2 * params_.passes; ++i)
+    //A static surface keeps its shape (wave time is not advanced) and is computed once, unless it oscillates in place
+    if(waveMotion_ != WaveMotion::STATIC || staticOscillation_ > 0.f || !wavesComputed_)
     {
-        oceanShaders_["ffty"]->SetUniform("pass", ((float)i - params_.passes + 0.5f)/(float)params_.passes);
-        if (i%2 == 0)
+        OpenGLState::DisableDepthTest();
+        OpenGLState::DisableCullFace();
+    
+        static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->BindBaseVertexArray();
+    
+        //Init -> one triangle -> multiple outputs
+        OpenGLState::BindFramebuffer(oceanFBOs_[0]);
+        OpenGLState::Viewport(0, 0, params_.fftSize, params_.fftSize);
+        oceanShaders_["init"]->Use();
+        oceanShaders_["init"]->SetUniform("texSpectrum12", TEX_POSTPROCESS1);
+        oceanShaders_["init"]->SetUniform("texSpectrum34", TEX_POSTPROCESS2);
+        oceanShaders_["init"]->SetUniform("fftSize", (GLfloat)params_.fftSize);
+        oceanShaders_["init"]->SetUniform("inverseGridSizes", glm::vec4(2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[0],
+                                                                  2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[1],
+                                                                  2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[2],
+                                                                  2.f*M_PI*(GLfloat)params_.fftSize/params_.gridSizes[3]));
+        oceanShaders_["init"]->SetUniform("t", params_.t);
+        oceanShaders_["init"]->SetUniform("oscTime", oscillationTime_);
+        oceanShaders_["init"]->SetUniform("oscAmplitude", oscAmplitude);
+        if(waveMotion_ != WaveMotion::STATIC)
+            params_.t += dt;
+        oscillationTime_ += dt;
+        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[0]);
+        OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D, oceanTextures_[1]);
+        glDrawArrays(GL_TRIANGLES, 0, 3); //1 Layer
+    
+        //FFT passes -> multiple triangles -> multiple layers
+        OpenGLState::BindFramebuffer(oceanFBOs_[1]);
+        OpenGLState::Viewport(0, 0, params_.fftSize, params_.fftSize);
+    
+        oceanShaders_["fftx"]->Use();
+        oceanShaders_["fftx"]->SetUniform("texButterfly", TEX_POSTPROCESS1);
+        oceanShaders_["fftx"]->SetUniform("texSource", TEX_POSTPROCESS2);
+    
+        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, oceanTextures_[5]);
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
+    
+        for(unsigned int i = 0; i < params_.passes; ++i)
         {
-            OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
-            glDrawBuffer(GL_COLOR_ATTACHMENT1);
+            oceanShaders_["fftx"]->SetUniform("pass", ((float)i + 0.5f)/(float)params_.passes);
+            if(i%2 == 0)
+            {
+                OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
+                glDrawBuffer(GL_COLOR_ATTACHMENT1);
+            }
+            else
+            {
+                OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[4]);
+                glDrawBuffer(GL_COLOR_ATTACHMENT0);
+            }
+            glDrawArrays(GL_TRIANGLES, 0, 3 * 3); //3 Layers
         }
-        else
+
+        oceanShaders_["ffty"]->Use();
+        oceanShaders_["ffty"]->SetUniform("texButterfly", TEX_POSTPROCESS1);
+        oceanShaders_["ffty"]->SetUniform("texSource", TEX_POSTPROCESS2);
+    
+        for(unsigned int i = params_.passes; i < 2 * params_.passes; ++i)
         {
-            OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[4]);
-            glDrawBuffer(GL_COLOR_ATTACHMENT0);
+            oceanShaders_["ffty"]->SetUniform("pass", ((float)i - params_.passes + 0.5f)/(float)params_.passes);
+            if (i%2 == 0)
+            {
+                OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
+                glDrawBuffer(GL_COLOR_ATTACHMENT1);
+            }
+            else
+            {
+                OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D_ARRAY, oceanTextures_[4]);
+                glDrawBuffer(GL_COLOR_ATTACHMENT0);
+            }
+            glDrawArrays(GL_TRIANGLES, 0, 3 * 3); //3 Layers
         }
-        glDrawArrays(GL_TRIANGLES, 0, 3 * 3); //3 Layers
-    }
 
-    OpenGLState::UseProgram(0);
-    OpenGLState::BindFramebuffer(0);
-    OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
-    OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
+        OpenGLState::UseProgram(0);
+        OpenGLState::BindFramebuffer(0);
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
 
-    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
-    glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
+        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D_ARRAY, oceanTextures_[3]);
+        glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
        
-    OpenGLState::EnableDepthTest();
-    OpenGLState::EnableCullFace();
+        OpenGLState::EnableDepthTest();
+        OpenGLState::EnableCullFace();
     
-    OpenGLState::BindVertexArray(0);
+        OpenGLState::BindVertexArray(0);
+        wavesComputed_ = true;
+    }
     
     //Update currents uniform buffer
     glBindBuffer(GL_UNIFORM_BUFFER, oceanCurrentsUBO_);
@@ -1261,7 +1371,6 @@ float OpenGLOcean::Spectrum(float kx, float ky, bool omnispectrum)
 
 void OpenGLOcean::GetSpectrumSample(int i, int j, float lengthScale, float kMin, float *result)
 {
-    static long seed = 1234;
     float dk = 2.0 * M_PI / lengthScale;
     float kx = i * dk;
     float ky = j * dk;
@@ -1274,7 +1383,7 @@ void OpenGLOcean::GetSpectrumSample(int i, int j, float lengthScale, float kMin,
     {
         float S = Spectrum(kx, ky);
         float h = sqrtf(S / 2.0) * dk;
-        float phi = frandom(&seed) * 2.0 * M_PI;
+        float phi = frandom(&spectrumSeed_) * 2.0 * M_PI;
         result[0] = h * cos(phi);
         result[1] = h * sin(phi);
     }
@@ -1283,6 +1392,7 @@ void OpenGLOcean::GetSpectrumSample(int i, int j, float lengthScale, float kMin,
 // generates the waves spectrum
 void OpenGLOcean::GenerateWavesSpectrum()
 {
+    spectrumSeed_ = 1234; //The same random phases every time (reproducible sea surface)
     if(!params_.spectrum12.empty())
     {
         params_.spectrum12.clear();

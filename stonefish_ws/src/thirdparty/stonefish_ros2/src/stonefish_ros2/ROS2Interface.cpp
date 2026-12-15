@@ -68,6 +68,7 @@
 #include <Stonefish/sensors/vision/ThermalCamera.h>
 #include <Stonefish/sensors/vision/OpticalFlowCamera.h>
 #include <Stonefish/sensors/vision/SegmentationCamera.h>
+#include <Stonefish/sensors/vision/SemanticCamera.h>
 #include <Stonefish/sensors/vision/EventBasedCamera.h>
 #include <Stonefish/sensors/vision/Lidar.h>
 #include <Stonefish/sensors/vision/FLS.h>
@@ -871,6 +872,31 @@ std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::Sha
     disp->data.resize(disp->step * disp->height);
     
     return std::make_tuple(img, info, disp);
+}
+
+SemanticCameraMsgs ROS2Interface::GenerateSemanticCameraMsgPrototypes(SemanticCamera* cam, const std::string frame_id)
+{
+    SemanticCameraMsgs msgs;
+    std::tie(msgs.gtColor, msgs.info) = GenerateCameraMsgPrototypes(cam, false, frame_id); //rgb8 image and camera info
+    msgs.predColor = std::make_shared<sensor_msgs::msg::Image>(*msgs.gtColor);
+
+    msgs.gt = std::make_shared<sensor_msgs::msg::Image>();
+    msgs.gt->header = msgs.gtColor->header;
+    msgs.gt->width = msgs.gtColor->width;
+    msgs.gt->height = msgs.gtColor->height;
+    msgs.gt->encoding = "16UC1";
+    msgs.gt->is_bigendian = 0;
+    msgs.gt->step = msgs.gt->width * sizeof(uint16_t);
+    msgs.gt->data.resize(msgs.gt->step * msgs.gt->height);
+    msgs.pred = std::make_shared<sensor_msgs::msg::Image>(*msgs.gt);
+
+    //Size known when the classes are known (first frame)
+    msgs.confidence = std::make_shared<sensor_msgs::msg::Image>();
+    msgs.confidence->header = msgs.gt->header;
+    msgs.confidence->width = msgs.gt->width;
+    msgs.confidence->height = msgs.gt->height;
+    msgs.confidence->is_bigendian = 0;
+    return msgs;
 }
 
 std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr> ROS2Interface::GenerateSegmentationCameraMsgPrototypes(SegmentationCamera* cam)

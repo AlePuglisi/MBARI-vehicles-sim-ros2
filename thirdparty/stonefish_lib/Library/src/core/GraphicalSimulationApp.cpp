@@ -73,6 +73,7 @@ GraphicalSimulationApp::GraphicalSimulationApp(std::string_view title, std::stri
     gui_ = nullptr;
     timeQuery_[0] = 0;
     timeQuery_[1] = 0;
+    guiWaveMotion_ = WaveMotion::PROPAGATING;
     timeQueryPingpong_ = 0;
     drawingTime_ = 0.0;
     fps_ = 0.0;
@@ -751,7 +752,7 @@ void GraphicalSimulationApp::DoHUD()
         
         bool oceanOn = ocn->IsRenderable();
         
-        gui_->DoPanel(10.f, offset, 160.f, oceanOn ? 141.f : 33.f);
+        gui_->DoPanel(10.f, offset, 160.f, oceanOn ? 170.f : 33.f);
         offset += 5.f;
        
         id.owner = 2;
@@ -772,6 +773,21 @@ void GraphicalSimulationApp::DoHUD()
 
             id.item = 3;
             ocn->SetCaustics(gui_->DoCheckBox(id, 19.f, offset, 110.f, ocn->HasCaustics(), "Caustics"));
+            offset += 29.f;
+
+            id.item = 4;
+            WaveMotion motion = ocn->GetWaveMotion();
+            bool frozen = motion == WaveMotion::STATIC;
+            if(gui_->DoCheckBox(id, 19.f, offset, 110.f, frozen, "Static surface") != frozen)
+            {
+                if(frozen)
+                    ocn->SetWaveMotion(guiWaveMotion_); //Restore the motion used before freezing
+                else
+                {
+                    guiWaveMotion_ = motion;
+                    ocn->SetWaveMotion(WaveMotion::STATIC);
+                }
+            }
             offset += 29.f;
         }
 

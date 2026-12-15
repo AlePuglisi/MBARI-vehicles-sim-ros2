@@ -20,6 +20,8 @@
 	</looks>
 
 	<robot name="mola_auv" fixed="false" self_collisions="false">
+		<!-- Semantic class of all links (see ocean_sim/scenarios/common/semantic_classes.scn) -->
+		<semantic class="auv"/>
 
 		<base_link name="base_link" type="compound" physics="submerged">
 
@@ -414,6 +416,18 @@
 			<origin xyz="0.45 0 0.0" rpy="1.57 0 1.57"/>
 			<link name="base_link"/>
 			<ros_publisher topic="/mola_auv/front_camera"/>
+		</sensor>
+
+		<!--   Forward Looking Semantic Segmentation Camera (same view as the front camera, 1/4 resolution).
+		       Publishes ground truth and simulated network output (noisy confidences and their argmax) of the
+		       semantic classes: /mola_auv/front_semantic/{gt,pred}/{image_raw,image_color}, confidence, classes.
+		       noise: uncertainty 0 (prediction = ground truth) to 1; scale and boundary in pixels, rate in Hz. -->
+		<sensor name="semantic_camera" rate="10.0" type="semantic">
+			<specs resolution_x="612" resolution_y="512" horizontal_fov="90.0"/>
+			<noise uncertainty="0.3"/>
+			<origin xyz="0.45 0 0.0" rpy="1.57 0 1.57"/>
+			<link name="base_link"/>
+			<ros_publisher topic="/mola_auv/front_semantic"/>
 		</sensor>
 
 		<!--   Bottom Looking Stereo Camera -->

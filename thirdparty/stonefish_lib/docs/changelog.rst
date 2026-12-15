@@ -15,6 +15,13 @@ The changelog of the library code is presented below. **Breaking changes** were 
 - Implemented soft body cables
 - Implemented a LiDAR sensor
 - Implemented dynamic underwater caustics computed from the simulated waves, with depth-dependent fading of shadows and caustics due to light scattering
+- Added the motion of the ocean surface (``<waves motion="propagating|standing|static" oscillation="0.25"/>``, ``Ocean::SetWaveMotion``, ``Ocean::SetStaticOscillation``, GUI), allowing a surface that moves in place, or a static one whose waves only rise and fall in place (frozen with zero oscillation)
+- Improved the realism of the caustics: low-pass filtering of the unresolved waves and B-spline filtering of the maps (continuous lines instead of blocks)
+- Improved the rendering of suspended particles: no caustic flicker, no double-counted in-scattering, lit by lights from all directions, partial occlusion, fading near the camera
+- Fixed suspended particles jumping around when leaving the visible range (wrong respawn), visible when the camera moves or with currents
+- The wave spectrum is now reproducible (same random phases on every generation)
+- Implemented a semantic camera (``type="semantic"``): class masks instead of instance masks, with simulated segmentation network output (noisy per-class confidences and their argmax, adjustable uncertainty)
+- Added semantic classes of objects (``<semantic class="..."/>``, ``Entity::SetSemanticClass``) and a table of class names and colors (``<semantic_classes>``, ``SimulationManager::DefineSemanticClass``)
 - Significantly improved the speed of loading OBJ files
 - Replaced OpenMP parallelization with a proper implementation of a thread pool
 - Added support for glueing dynamic bodies to robot links

@@ -18,6 +18,7 @@
 		</visual>
 		<material name="Neutral"/>
 		<look name="dinner_plate_jelly"/>
+		<semantic class="jellyfish"/>
 		<trajectory type="spline" playback="boomerang">
 			<keypoint time="0.0" xyz="0.0 0.0 10.0" rpy="0.0 0.0 0.0"/>
 			<keypoint time="20.0" xyz="0.0 2.0 8.0" rpy="0.0 0.0 0.1"/>

@@ -145,6 +145,25 @@ namespace sf
         //! A method informing if the caustics are enabled.
         bool HasCaustics() const;
 
+        //! A method to set the motion of the ocean surface (waves, surface ripples and caustics).
+        /*!
+         Applies both to the flat surface and to geometrical waves.
+         \param motion propagating (default, wind-driven drift), standing (moves in place) or static (fixed shape, rising and falling in place)
+         */
+        void SetWaveMotion(WaveMotion motion);
+
+        //! A method returning the motion of the ocean surface.
+        WaveMotion GetWaveMotion() const;
+
+        //! A method to set the amplitude of the in-place oscillation of a static ocean surface.
+        /*!
+         \param a the relative amplitude of the vertical oscillation of the waves, 0 (frozen surface) to 1 (default 0.25)
+         */
+        void SetStaticOscillation(Scalar a);
+
+        //! A method returning the amplitude of the in-place oscillation of a static ocean surface.
+        Scalar GetStaticOscillation() const;
+
         //! A method returning the type of the water.
         Scalar GetWaterType() const;
           

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		Semantic classes shared by all worlds and robots: the ids written in the masks of the semantic cameras
+		(<sensor type="semantic">). Objects refer to a class with <semantic class="name"/> (or its numeric id);
+		objects without it are background (0). rgb: color in the color masks (0-1 or 0-255); a class without rgb
+		gets a generated color. Requires the stonefish_lib in this repository (ignored by other builds).
+	-->
+	<semantic_classes>
+		<class id="0" name="background" rgb="0 0 0"/>
+		<class id="1" name="seafloor" rgb="194 178 128"/>
+		<class id="2" name="rock" rgb="128 128 128"/>
+		<class id="3" name="coral" rgb="255 127 80"/>
+		<class id="4" name="jellyfish" rgb="186 85 211"/>
+		<class id="5" name="auv" rgb="255 215 0"/>
+		<class id="6" name="rov" rgb="255 69 0"/>
+		<class id="7" name="docking_station" rgb="0 191 255"/>
+		<class id="8" name="calibration_board" rgb="255 255 255"/>
+		<class id="9" name="tank" rgb="70 130 180"/>
+		<class id="10" name="sponge" rgb="255 255 0"/>
+		<class id="11" name="clam" rgb="0 128 128"/>
+		<class id="12" name="restoration_frame" rgb="0 0 255"/>
+		<class id="13" name="fiducial_marker" rgb="0 255 0"/>
+	</semantic_classes>
+</scenario>

@@ -48,6 +48,19 @@ namespace sf
     class ThermalCamera;
     class OpticalFlowCamera;
     class SegmentationCamera;
+    class SemanticCamera;
+
+    //! Message prototypes of a semantic segmentation camera.
+    struct SemanticCameraMsgs
+    {
+        sensor_msgs::msg::Image::SharedPtr gt;          //!< Ground truth class ids (16UC1)
+        sensor_msgs::msg::Image::SharedPtr gtColor;     //!< Ground truth color mask (rgb8)
+        sensor_msgs::msg::Image::SharedPtr pred;        //!< Predicted class ids (16UC1)
+        sensor_msgs::msg::Image::SharedPtr predColor;   //!< Predicted color mask (rgb8)
+        sensor_msgs::msg::Image::SharedPtr confidence;  //!< Class confidences (32FC<n>, channels in the order of the classes)
+        sensor_msgs::msg::CameraInfo::SharedPtr info;
+        std::vector<unsigned short> classes;            //!< Classes of the confidence channels (empty until known)
+    };
     class EventBasedCamera;
     class Multibeam;
     class Profiler;
@@ -89,6 +102,7 @@ namespace sf
         static std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateThermalCameraMsgPrototypes(ThermalCamera* cam);
         static std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateOpticalFlowCameraMsgPrototypes(OpticalFlowCamera* cam);
         static std::tuple<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::CameraInfo::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateSegmentationCameraMsgPrototypes(SegmentationCamera* cam);
+        static SemanticCameraMsgs GenerateSemanticCameraMsgPrototypes(SemanticCamera* cam, const std::string frame_id = "");
         static std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateFLSMsgPrototypes(FLS* fls);
         static std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateSSSMsgPrototypes(SSS* sss);
         static std::pair<sensor_msgs::msg::Image::SharedPtr, sensor_msgs::msg::Image::SharedPtr> GenerateMSISMsgPrototypes(MSIS* msis);

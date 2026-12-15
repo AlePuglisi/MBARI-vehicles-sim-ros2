@@ -61,6 +61,7 @@
 #include "image_transport/image_transport.hpp"
 #include "stonefish_ros2/msg/event.hpp"
 #include "stonefish_ros2/msg/event_array.hpp"
+#include "stonefish_ros2/msg/semantic_classes.hpp"
 
 #include <Stonefish/core/Robot.h>
 #include <Stonefish/entities/AnimatedEntity.h>
@@ -83,6 +84,7 @@
 #include <Stonefish/sensors/vision/ThermalCamera.h>
 #include <Stonefish/sensors/vision/OpticalFlowCamera.h>
 #include <Stonefish/sensors/vision/SegmentationCamera.h>
+#include <Stonefish/sensors/vision/SemanticCamera.h>
 #include <Stonefish/sensors/vision/EventBasedCamera.h>
 #include <Stonefish/sensors/vision/Lidar.h>
 #include <Stonefish/sensors/vision/FLS.h>
@@ -953,6 +955,25 @@ std::unique_ptr<Sensor, SensorDeleter> ROS2ScenarioParser::ParseSensor(XMLElemen
                         SegmentationCamera* cam = static_cast<SegmentationCamera*>(sens.get());
                         cam->InstallNewDataHandler(std::bind(&ROS2SimulationManager::SegmentationCameraImageReady, sim, _1));
                         dualCamMsgProto[sensorName] = ROS2Interface::GenerateSegmentationCameraMsgPrototypes(cam);
+                    }
+                }
+                    break;
+                case VisionSensorType::SEMANTIC_CAMERA:
+                {
+                    if (auto it = pubTopics.find("topic"); it != pubTopics.end())
+                    {
+                        const std::string& topic = it->second;
+                        imgPubs[sensorName + "/gt"] = imgTrans->advertise(topic + "/gt/image_raw", queueSize);
+                        imgPubs[sensorName + "/gt_color"] = imgTrans->advertise(topic + "/gt/image_color", queueSize);
+                        imgPubs[sensorName + "/pred"] = imgTrans->advertise(topic + "/pred/image_raw", queueSize);
+                        imgPubs[sensorName + "/pred_color"] = imgTrans->advertise(topic + "/pred/image_color", queueSize);
+                        pubs[sensorName + "/confidence"] = nh_->create_publisher<sensor_msgs::msg::Image>(topic + "/confidence", queueSize);
+                        pubs[sensorName + "/classes"] = nh_->create_publisher<stonefish_ros2::msg::SemanticClasses>(topic + "/classes", 
+                                                                                                               rclcpp::QoS(1).transient_local());
+                        pubs[sensorName + "/info"] = nh_->create_publisher<sensor_msgs::msg::CameraInfo>(topic + "/camera_info", queueSize);
+                        SemanticCamera* cam = static_cast<SemanticCamera*>(sens.get());
+                        cam->InstallNewDataHandler(std::bind(&ROS2SimulationManager::SemanticCameraImageReady, sim, _1));
+                        sim->GetSemanticCameraMsgPrototypes()[sensorName] = ROS2Interface::GenerateSemanticCameraMsgPrototypes(cam, frameIdStr);
                     }
                 }
                     break;

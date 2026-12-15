@@ -34,6 +34,15 @@ Waves
 
 The library implements an ocean surface simulation utilising the fast Fourier transform (FFT), following the ideas of Tessendorf. Multiple FFT layers are computed using a GPU-based algoritm, to simulate the spectrum of the ocean waves and transform it into the 3D space and time domain. Later, the GPU generated data can be used to simulate the interaction between the ocean water and the dynamic bodies. This interaction is still under development and should be disable if not needed. Therefore, there is two ways the ocean can be simulated: with geometrical waves or as a flat surface. The flat surface option is also better in terms of performance.
 
+Even the flat surface is rendered with the ripples of the simulated waves, which also produce the caustics. The motion of the surface can be chosen with the ``motion`` attribute of the waves:
+
+-  ``propagating`` (default) a wind-driven sea: all waves travel downwind (along the X axis), so the pattern of the surface and the caustics drift
+-  ``standing`` the waves travel in both directions along the wind axis: the surface and the caustics move in place, without drifting
+-  ``static`` the surface keeps its shape: the crests and troughs of the ripples (or geometrical waves) stay where they are and only rise and fall slightly in place, so the caustics flicker gently without moving across the scene
+
+The amplitude of the in-place oscillation of a static surface is set with the ``oscillation`` attribute (relative to the wave height, 0 to 1, default 0.25). With ``oscillation="0"`` the surface and the caustics are completely frozen, which gives reproducible images.
+The options apply to both kinds of surface and can also be changed at runtime, in the code or with the standard GUI (*Static surface*).
+
 Currents
 --------
 
@@ -54,12 +63,16 @@ Suspended particles
 
 An additional visual effect included in the ocean rendering is suspended particles, sometimes referred to as underwater snow. It is enabled by default but can easily be disabled from the scenario file or the standard GUI.
 
+The particles are spread around each camera and transported by the water currents. Each particle is lit by the sunlight and skylight reaching its depth and by all artificial lights, whatever their direction, which reproduces the backscatter in front of the lights of a vehicle. The particles are not modulated by caustics, which would make them flicker. They partially hide the scene behind them, so a particle in the shade looks darker than the water. Particles are not rendered above the water surface, and they fade out close to the camera (where a real camera sees only a faint, defocused disc) and at the boundary of the particle system.
+
 Caustics
 --------
 
 The ocean waves focus the sunlight entering the water, producing bright, moving patterns on the submerged surfaces, called caustics. The *Stonefish* library computes them on the GPU from the simulated waves, instead of projecting a static texture. Therefore, the caustics follow the motion of the waves, the sea state and the position of the Sun. The sunlight refracted by the wave surface is traced down to several depths, which reproduces the formation of the caustics. Short waves focus the light a few metres below the surface, where the caustics are the sharpest, while longer waves produce wider patterns visible deeper.
 
 When the caustics are enabled, the scattering of the sunlight by the water is also taken into account. Only the part of the sunlight that has not been scattered keeps its direction, so the shadows and the caustics fade out with depth and in turbid water, while the scattered part lights the scene as diffuse light. The average brightness of the scene does not change.
+
+The shortest waves, not resolved by the computation, are filtered out, so that the caustics form continuous lines instead of blocks; their contribution would be averaged out by the angular size of the Sun anyway. With a frozen surface (static, no oscillation) the caustics are computed only once (and again when the Sun moves).
 
 The caustics are disabled by default. They can be enabled from the scenario file, in the code or with the standard GUI. The ``intensity`` attribute scales the strength of the effect (``1.0`` corresponds to the physically based value). The caustics are computed once per frame, independently of the number of cameras, which costs about 1 ms on a low-power laptop GPU.
 
@@ -72,7 +85,7 @@ The ocean definitions have to be placed inside the environment node of the scena
 
     <ocean>
         <water density="1031.0" jerlov="0.2" temperature="15.0"/>
-        <waves height="0.0"/>
+        <waves height="0.0" motion="static" oscillation="0.25"/>
         <particles enabled="true"/>
         <caustics enabled="true" intensity="1.0"/>
         <current type="uniform">
@@ -96,6 +109,8 @@ The following lines of code can be used to achieve the same:
     EnableOcean(0.0, GetMaterialManager()->GetFluid("OceanWater"));
     GetOcean()->SetWaterType(0.2);
     GetOcean()->SetConditions(15.0);
+    GetOcean()->SetWaveMotion(sf::WaveMotion::STATIC);
+    GetOcean()->SetStaticOscillation(0.25);
     GetOcean()->SetCaustics(true);
     GetOcean()->SetCausticsIntensity(1.0);
     GetOcean()->AddVelocityField(std::make_unique<sf::Uniform>(sf::Vector3(1.0, 0.0, 0.0)));

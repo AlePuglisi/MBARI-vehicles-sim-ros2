@@ -14,7 +14,10 @@
 		<ocean>
 			<water density="1031.0" jerlov="0.15"/>
 
-			<waves height="0.0"/>
+			<!-- motion: propagating (wind-driven: surface pattern and caustics drift along +X), standing (moves in place,
+			     no drift) or static (waves keep their place and only rise and fall; oscillation="0..1", default 0.25,
+			     0 = frozen surface and caustics). Ignored by Stonefish builds without these options. -->
+			<waves height="0.0" motion="propagating"/>
 
 			<particles enabled="true"/>
 
@@ -38,6 +41,7 @@
 	<!--   Shared materials table + base looks (exactly once per simulation)   -->
 	<include file="$(find ocean_sim)/scenarios/common/materials.scn"/>
 	<include file="$(find ocean_sim)/scenarios/common/looks.scn"/>
+	<include file="$(find ocean_sim)/scenarios/common/semantic_classes.scn"/>
 
 	<!--   Objects (obstacles, map features, creatures)   -->
 	<include file="$(find ocean_sim)/scenarios/objects/sand_floor.scn"/>

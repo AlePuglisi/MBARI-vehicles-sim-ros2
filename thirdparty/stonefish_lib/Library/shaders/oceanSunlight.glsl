@@ -42,13 +42,34 @@ uniform vec3 bWater;             // Scattering coefficient of water [1/m]
 const int CAUSTICS_BANDS = 2;
 const int CAUSTICS_PLANES = 4;
 const float sunAngularRadiusWater = 0.0035; // Angular radius of the sun disc seen from underwater [rad]
-const float causticsMinLod = 1.0;           // Maps are rendered with 2x supersampling
+const float causticsMinLod = 0.5;           // Maps are rendered with 2x supersampling (the B-spline filter hides the rest of the rasterisation)
 const float causticsMaxLod = 5.0;           // Last mipmap level of the maps (must match CAUSTICS_MAX_LOD)
 const float causticsMaxValue = 25.0;        // Limits the peak concentration of light
 
+// Cubic B-spline filtering, evaluated with 4 bilinear fetches (GPU Gems 2, ch. 20).
+// Close to the camera a texel of the maps covers many pixels and bilinear filtering
+// turns the thin caustic lines into staircases, while the B-spline keeps them smooth.
 float CausticsPlane(int band, int plane, vec2 uv, float lod)
 {
-    return textureLod(texCaustics, vec3(uv, float(band * CAUSTICS_PLANES + plane)), lod).r;
+    float layer = float(band * CAUSTICS_PLANES + plane);
+    vec2 size = vec2(textureSize(texCaustics, int(lod)).xy);
+    vec2 coord = uv * size - 0.5;
+    vec2 i = floor(coord);
+    vec2 f = coord - i;
+    vec2 f2 = f * f;
+    vec2 f3 = f2 * f;
+    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3)/6.0;
+    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3)/6.0;
+    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3)/6.0;
+    vec2 w3 = f3/6.0;
+    vec2 g0 = w0 + w1;
+    vec2 g1 = w2 + w3;
+    vec2 h0 = (i - 0.5 + w1/g0)/size; // i - 1 + w1/g0 + 0.5 (texel centre)
+    vec2 h1 = (i + 1.5 + w3/g1)/size; // i + 1 + w3/g1 + 0.5
+    return g0.y * (g0.x * textureLod(texCaustics, vec3(h0.x, h0.y, layer), lod).r
+                 + g1.x * textureLod(texCaustics, vec3(h1.x, h0.y, layer), lod).r)
+         + g1.y * (g0.x * textureLod(texCaustics, vec3(h0.x, h1.y, layer), lod).r
+                 + g1.x * textureLod(texCaustics, vec3(h1.x, h1.y, layer), lod).r);
 }
 
 // Light modulation produced by one wave band at a given depth

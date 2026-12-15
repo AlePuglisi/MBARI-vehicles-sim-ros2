@@ -210,6 +210,7 @@ std::vector<Renderable> Obstacle::Render()
         Renderable item;
         item.type = RenderableType::SOLID;
         item.materialName = mat_.name;
+        item.classId = GetSemanticClass();
         
         if(dm_ == DisplayMode::GRAPHICAL && graObjectId_ >= 0)
         { 

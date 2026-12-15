@@ -609,6 +609,56 @@ MaterialManager* SimulationManager::GetMaterialManager()
     return materialManager_.get();
 }
 
+bool SimulationManager::DefineSemanticClass(unsigned short id, const std::string& name, glm::vec3 color)
+{
+    unsigned short other;
+    if(!name.empty() && FindSemanticClass(name, other) && other != id)
+        return false;
+
+    SemanticClassInfo info;
+    info.name = name;
+    info.colorDefined = glm::all(glm::greaterThanEqual(color, glm::vec3(0.f)));
+    info.color = info.colorDefined ? glm::clamp(color, glm::vec3(0.f), glm::vec3(1.f)) : glm::vec3(0.f);
+    semanticClasses_[id] = info;
+    return true;
+}
+
+bool SimulationManager::FindSemanticClass(const std::string& name, unsigned short& id) const
+{
+    for(const auto& sc : semanticClasses_)
+        if(sc.second.name == name)
+        {
+            id = sc.first;
+            return true;
+        }
+    return false;
+}
+
+std::string SimulationManager::GetSemanticClassName(unsigned short id) const
+{
+    auto it = semanticClasses_.find(id);
+    return it != semanticClasses_.end() ? it->second.name : std::string("");
+}
+
+glm::vec3 SimulationManager::GetSemanticClassColor(unsigned short id) const
+{
+    auto it = semanticClasses_.find(id);
+    if(it != semanticClasses_.end() && it->second.colorDefined)
+        return it->second.color;
+    if(id == 0)
+        return glm::vec3(0.f); //Background
+    //Generated color: well separated hues (golden ratio), fixed for a given id so that it is the same in every run
+    GLfloat h = glm::fract((GLfloat)id * 0.618033988f);
+    GLfloat s = 0.6f + 0.4f * glm::fract((GLfloat)id * 0.377f);
+    GLfloat v = 0.75f + 0.25f * glm::fract((GLfloat)id * 0.251f);
+    return Color::HSV(h, s, v).rgb;
+}
+
+const std::map<unsigned short, SemanticClassInfo>& SimulationManager::GetSemanticClasses() const
+{
+    return semanticClasses_;
+}
+
 NameManager* SimulationManager::GetNameManager()
 {
     return nameManager_.get();
@@ -956,6 +1006,7 @@ void SimulationManager::DestroyScenario()
     
     nameManager_->ClearNames();
     materialManager_->ClearMaterialsAndFluids();
+    semanticClasses_.clear();
 
     if(SimulationApp::GetApp() != nullptr && SimulationApp::GetApp()->HasGraphics())
         static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->DestroyContent();

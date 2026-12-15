@@ -1,0 +1,179 @@
+/*
+    This file is a part of Stonefish.
+
+    Stonefish is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Stonefish is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+/*
+    Simulated output of a semantic segmentation network.
+    From the ground truth class mask it computes, for every pixel, the per-class confidences
+    (softmax of noisy logits) and their argmax, plus the color masks of the ground truth and of the prediction.
+
+    logit_c = K * s_c + sigma * n_c
+    - s_c: fraction of class c in a disk around the pixel (radius = uncertainty * boundary):
+      blurs the ground truth, so that the confidence drops and errors appear near the class boundaries,
+    - n_c: smooth noise (2 octaves of value noise, unit variance), independent for every class,
+      with a spatial scale of 'noiseScale' pixels, evolving in time at 'noiseRate' Hz,
+    - sigma = 3 * uncertainty, K = 6.
+    With zero uncertainty the prediction is equal to the ground truth.
+*/
+
+#version 430
+
+#define MAX_CLASSES 64
+#define CONFIDENCE_GAIN 6.0
+#define NOISE_GAIN 3.0
+#define BOUNDARY_SAMPLES 16
+
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(r16ui, binding = 0) uniform writeonly uimage2D imgPred;
+layout(rgba8, binding = 1) uniform writeonly image2D imgGTColor;
+layout(rgba8, binding = 2) uniform writeonly image2D imgPredColor;
+
+layout(std430) writeonly buffer Confidence
+{
+    float conf[];  // [row][column][channel], row 0 = top of the image
+};
+
+uniform usampler2D texGT;       // ground truth class ids (row 0 = top of the image)
+uniform usampler2D texChannel;  // 256x256: class id -> channel + 1 (0 = not a channel)
+uniform usampler2D texClasses;  // MAX_CLASSESx1: channel -> class id
+uniform sampler2D texPalette;   // 256x256: class id -> color
+uniform uint nClasses;
+uniform float uncertainty;
+uniform float noiseScale;       // [pix]
+uniform float boundary;         // [pix] at full uncertainty
+uniform float noiseTime;        // time * rate
+uniform uint seed;
+
+uint hash(uvec4 v)
+{
+    uint h = (v.x * 0x8da6b343u) ^ (v.y * 0xd8163841u) ^ (v.z * 0xcb1ab31fu) ^ (v.w * 0x165667b1u);
+    h ^= h >> 15; h *= 0x2c1b3c6du;
+    h ^= h >> 12; h *= 0x297a2d39u;
+    h ^= h >> 15;
+    return h;
+}
+
+float lattice(ivec3 cell, uint c) // uniform [-1,1]
+{
+    return float(hash(uvec4(uvec3(cell), c * 0x9e3779b9u + seed))) * (2.0/4294967295.0) - 1.0;
+}
+
+float valueNoise(vec3 p, uint c)
+{
+    ivec3 i = ivec3(floor(p));
+    vec3 f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = lattice(i, c);
+    float n100 = lattice(i + ivec3(1,0,0), c);
+    float n010 = lattice(i + ivec3(0,1,0), c);
+    float n110 = lattice(i + ivec3(1,1,0), c);
+    float n001 = lattice(i + ivec3(0,0,1), c);
+    float n101 = lattice(i + ivec3(1,0,1), c);
+    float n011 = lattice(i + ivec3(0,1,1), c);
+    float n111 = lattice(i + ivec3(1,1,1), c);
+    return mix(mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y),
+               mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y), u.z);
+}
+
+float noise(vec2 pix, uint c) // ~unit variance
+{
+    vec3 p = vec3(pix / noiseScale, noiseTime);
+    float n = valueNoise(p, c) + 0.5 * valueNoise(p * vec3(2.0, 2.0, 1.0) + vec3(17.3, 5.1, 0.0), c + 0x51u);
+    return n * 2.42;
+}
+
+uint classAt(ivec2 pix, ivec2 size)
+{
+    return texelFetch(texGT, clamp(pix, ivec2(0), size - 1), 0).r;
+}
+
+uint channelOf(uint id) // channel + 1, 0 = not a channel
+{
+    return texelFetch(texChannel, ivec2(id & 255u, id >> 8), 0).r;
+}
+
+vec4 colorOf(uint id)
+{
+    return vec4(texelFetch(texPalette, ivec2(id & 255u, id >> 8), 0).rgb, 1.0);
+}
+
+void main()
+{
+    ivec2 size = textureSize(texGT, 0);
+    ivec2 pix = ivec2(gl_GlobalInvocationID.xy);
+    if(pix.x >= size.x || pix.y >= size.y)
+        return;
+
+    uint n = min(nClasses, uint(MAX_CLASSES));
+    uint gt = classAt(pix, size);
+    imageStore(imgGTColor, pix, colorOf(gt));
+
+    // Soft ground truth: class fractions in a disk around the pixel
+    float s[MAX_CLASSES];
+    for(uint c = 0u; c < n; ++c)
+        s[c] = 0.0;
+    float r = uncertainty * boundary;
+    if(r >= 0.5)
+    {
+        const float goldenAngle = 2.39996323;
+        float w = 1.0 / float(BOUNDARY_SAMPLES + 1);
+        uint ch = channelOf(gt);
+        if(ch > 0u) s[ch - 1u] += w;
+        for(int k = 0; k < BOUNDARY_SAMPLES; ++k)
+        {
+            float rk = r * sqrt((float(k) + 0.5) / float(BOUNDARY_SAMPLES));
+            float ak = float(k) * goldenAngle;
+            ch = channelOf(classAt(pix + ivec2(round(rk * vec2(cos(ak), sin(ak)))), size));
+            if(ch > 0u) s[ch - 1u] += w;
+        }
+    }
+    else
+    {
+        uint ch = channelOf(gt);
+        if(ch > 0u) s[ch - 1u] = 1.0;
+    }
+
+    // Noisy logits -> softmax confidences -> argmax
+    float sigma = NOISE_GAIN * uncertainty;
+    float zMax = -1e30;
+    uint best = 0u;
+    for(uint c = 0u; c < n; ++c)
+    {
+        float z = CONFIDENCE_GAIN * s[c];
+        if(sigma > 0.0)
+            z += sigma * noise(vec2(pix), c);
+        s[c] = z;
+        if(z > zMax)
+        {
+            zMax = z;
+            best = c;
+        }
+    }
+    float sum = 0.0;
+    for(uint c = 0u; c < n; ++c)
+    {
+        s[c] = exp(s[c] - zMax);
+        sum += s[c];
+    }
+    uint base = (uint(pix.y) * uint(size.x) + uint(pix.x)) * n;
+    for(uint c = 0u; c < n; ++c)
+        conf[base + c] = s[c] / sum;
+
+    uint pred = n > 0u ? texelFetch(texClasses, ivec2(best, 0), 0).r : 0u;
+    imageStore(imgPred, pix, uvec4(pred));
+    imageStore(imgPredColor, pix, colorOf(pred));
+}

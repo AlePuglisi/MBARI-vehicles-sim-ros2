@@ -25,6 +25,7 @@
 
 #pragma once
 
+#include <map>
 #include "StonefishCommon.h"
 #include "entities/forcefields/Ocean.h"
 #include "entities/forcefields/Atmosphere.h"
@@ -62,6 +63,14 @@ namespace sf
     {
         Entity* A;
         Entity* B;
+    };
+
+    //! A structure describing a semantic class (rendered by semantic segmentation cameras).
+    struct SemanticClassInfo
+    {
+        std::string name;   //!< Name of the class (can be empty)
+        glm::vec3 color;    //!< Color of the class in the color masks (RGB, 0-1)
+        bool colorDefined;  //!< Whether the color was defined (otherwise it is generated from the id)
     };
     
     //! An abstract class managing the simulation world, the solver settings and implementing custom physics callbacks.
@@ -488,6 +497,32 @@ namespace sf
         
         //! A method returning a pointer to the name manager.
         NameManager* GetNameManager();
+
+        //! A method to define a semantic class (name and color used by the semantic segmentation cameras).
+        /*!
+         \param id the id of the class, rendered in the semantic masks (0 = background/unlabelled)
+         \param name the name of the class (unique, can be empty)
+         \param color the color of the class in the color masks (RGB, 0-1); a negative component means a generated color
+         \return success (false if the name is already used by another class)
+         */
+        bool DefineSemanticClass(unsigned short id, const std::string& name, glm::vec3 color = glm::vec3(-1.f));
+
+        //! A method to find the id of a semantic class by name.
+        /*!
+         \param name the name of the class
+         \param id a reference to the variable that receives the id
+         \return true if the class was found
+         */
+        bool FindSemanticClass(const std::string& name, unsigned short& id) const;
+
+        //! A method returning the name of a semantic class ("" if not defined).
+        std::string GetSemanticClassName(unsigned short id) const;
+
+        //! A method returning the color of a semantic class (generated from the id if not defined, black for background).
+        glm::vec3 GetSemanticClassColor(unsigned short id) const;
+
+        //! A method returning the defined semantic classes.
+        const std::map<unsigned short, SemanticClassInfo>& GetSemanticClasses() const;
         
         //! A method returning a reference to the performance monitor.
         PerformanceMonitor& GetPerformanceMonitor();
@@ -610,6 +645,7 @@ namespace sf
     
         // Scenario
         std::unique_ptr<NameManager> nameManager_;
+        std::map<unsigned short, SemanticClassInfo> semanticClasses_;
         std::vector<std::unique_ptr<Robot>> robots_;
         std::vector<std::unique_ptr<Entity>> entities_;
         std::vector<std::unique_ptr<Joint>> joints_;

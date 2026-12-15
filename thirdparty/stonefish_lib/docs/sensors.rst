@@ -608,6 +608,67 @@ The segmentation camera is a virtual imaging device that captures the ID of the 
     std::unique_ptr<sf::SegmentationCamera> cam = std::make_unique<sf::SegmentationCamera>("SCam", 800, 600, sf::Scalar(60.0), 5.0);
     robot->AddVisionSensor(std::move(cam), "Link1", sf::I4());
 
+Semantic camera
+---------------
+
+The semantic camera is the class-level counterpart of the segmentation camera: instead of the ID of each object, it captures the ID of its semantic class, so that different objects of the same kind (e.g. all rocks) share the same value. Moreover, it simulates the output of a semantic segmentation network, to test perception algorithms against imperfect masks with a known ground truth. The sensor produces:
+
+-  the ground truth class mask: an unsigned short integer bitmap with the class ID of each pixel (0 = background or unlabelled object),
+-  the confidences of the classes: a floating-point bitmap with one channel per class (rows, columns, channels), summing to 1 for every pixel, corrupted by the selected uncertainty (the last layer of a segmentation network, after the softmax),
+-  the predicted class mask: the class with the highest confidence in each pixel (argmax),
+-  color mapped images of both masks.
+
+The class of an object is set with the ``<semantic class="..."/>`` element, available for static, animated and dynamic bodies, robot links and parts of compound bodies (a part without a class takes the class of the compound body). Defined in a robot, it applies to all links that do not define their own (actuators take the class of the link they are attached to). The class can be given as a number or as a name defined in the optional table of classes, which also sets the colors used in the color mapped images (``rgb`` with components in the range 0-1, or 0-255 if any is greater than 1). The table can be split in many ``<semantic_classes>`` blocks and is parsed before the objects, so it can be placed anywhere in the scenario. A class without a color gets a generated one (always the same for a given ID), the background is black. A name used by an object but not defined in the table gets the first free ID (with a warning).
+
+.. code-block:: xml
+
+    <semantic_classes>
+        <class id="1" name="rock" rgb="128 128 128"/>
+        <class id="2" name="coral" rgb="1.0 0.5 0.3"/>
+        <class id="3" name="seafloor"/>
+    </semantic_classes>
+
+    <static name="Rock1" type="model">
+        <!-- all standard definitions -->
+        <semantic class="rock"/>
+    </static>
+
+.. code-block:: cpp
+
+    DefineSemanticClass(1, "rock", glm::vec3(0.5f, 0.5f, 0.5f)); //In SimulationManager::BuildScenario()
+    obstacle->SetSemanticClass(1);
+
+The channels of the confidences correspond to the background and all classes present in the scene (taken at the first frame), in ascending order of IDs, unless the list of classes is defined for the camera (IDs or names, separated by spaces or commas, at most 64 classes). Pixels of a class that is not in the list do not support any channel. The camera can be configured with the following optional parameters of the simulated errors:
+
+-  ``uncertainty``: the level of errors, from 0 (the predicted mask is equal to the ground truth) to 1 (very noisy), default 0
+-  ``scale``: the spatial scale of the errors (size of the noise blobs) in pixels, default 1/16 of the horizontal resolution
+-  ``boundary``: the width of the uncertain region around class boundaries at full uncertainty, in pixels, default 1/40 of the horizontal resolution
+-  ``rate``: the rate at which the errors change in time [Hz], default 1 (0 freezes them in the image)
+
+The confidences are the softmax of logits computed for each class as :math:`6 s_c + 3 u n_c`, where :math:`u` is the uncertainty, :math:`s_c` is the fraction of the class within a disk of radius :math:`u` × ``boundary`` around the pixel (blurring the ground truth, so that the confidence drops and errors appear near the boundaries, and thin objects can be missed) and :math:`n_c` is a smooth noise of unit variance, independent for each class (producing blobs of wrong classes). Suspended particles are not labelled (the objects behind them are). The image displayed in the simulator window is the predicted mask.
+
+.. code-block:: xml
+
+    <sensor name="SemCam" rate="5.0" type="semantic">
+        <specs resolution_x="800" resolution_y="600" horizontal_fov="60.0"/>
+        <noise uncertainty="0.3" scale="50.0" boundary="20.0" rate="1.0"/>
+        <classes ids="0 rock coral 3"/>
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+        <link name="Link1"/>
+    </sensor>
+
+.. code-block:: cpp
+    
+    #include <Stonefish/sensors/vision/SemanticCamera.h>
+
+    std::unique_ptr<sf::SemanticCamera> cam = std::make_unique<sf::SemanticCamera>("SemCam", 800, 600, sf::Scalar(60.0), 5.0);
+    cam->SetUncertainty(0.3);
+    cam->SetNoiseParameters(50.0, 20.0, 1.0);
+    cam->SetClasses({0, 1, 2, 3});
+    robot->AddVisionSensor(std::move(cam), "Link1", sf::I4());
+
+The data is delivered to the callback installed with ``InstallNewDataHandler``, where ``GetImageDataPointer(sf::SEMANTIC_GT | sf::SEMANTIC_PREDICTION | sf::SEMANTIC_CONFIDENCE)`` and ``GetDisplayDataPointer(sf::SEMANTIC_GT | sf::SEMANTIC_PREDICTION)`` return the outputs (valid only inside the callback) and ``GetClasses()`` the classes of the confidence channels.
+
 LiDAR
 -----
 
