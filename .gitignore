@@ -15,4 +15,9 @@
 # Skip models PyTorch
 **.pt
 
+# skip pycache
+**__pycache__/
+
+# skip claude files 
+CLAUDE.md
 
