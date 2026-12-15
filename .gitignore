@@ -1,8 +1,16 @@
+# VSCode set up
 .vscode/
+
+#stonefish lib
+thirdparty/stonefish_lib/
+
+# Stonefish workspace build
 /stonefish_ws/build/
 /stonefish_ws/install/
 /stonefish_ws/log/
 
+# ORB-SLAM3 Results
 /stonefish_ws/src/thirdparty/ORB_SLAM3_ROS2/KeyFrameTrajectory.txt
 
+# Pytorch weights
 **.pt
