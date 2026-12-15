@@ -1,4 +1,4 @@
-# MBARI Vehicles Simulation with Stonefish and Gazebo + ROS2
+# MBARI Vehicles Simulation with Stonefish + ROS2
 **Unofficial MBARI's ROV Simulation and Control Project** <br/>
 I started this project because of my interest in underwater robotics and fascination with the [MBARI](https://www.mbari.org/) Oceanographic Institute. <br/>
 
