@@ -5,7 +5,7 @@ To test control, perception and planning algorithms in underwater scenarios. <br
 
 I started this project because of my interest in underwater robotics and fascination with the [MBARI](https://www.mbari.org/) Oceanographic Institute and its cutting edge robotics fleet. <br/>
 
-<image width=215 src=assets/images/MOLA_sim.png><image width=230 src=assets/images/Ricketts_sim.png><image width=220 src=assets/images/LRAUV_sim.png> <br/>
+<image width=215 src=assets/images/MOLA_sim.png> <image width=230 src=assets/images/Ricketts_sim.png> <image width=220 src=assets/images/LRAUV_sim.png> <br/>
 <em>Figure 1: Screenshot from stonefish simulation of MOLA AUV (left), ROV Doc Ricketts (mddle), and LRAUV (right). Some of the vehicles from the MBARI's fleet of robots exploring the ocean column.</em>
 
 ## Implemented Simulations
