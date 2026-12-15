@@ -24,32 +24,25 @@ def generate_launch_description():
         description='Name of the robot'
     )
 
-    scenario_arg = DeclareLaunchArgument(
-        'scenario',
+    world_arg = DeclareLaunchArgument(
+        'world',
         default_value='coral_reef',
-        description='Name of the Simulation Scenario'
+        description='World name in ocean_sim/scenarios/worlds (or path to a world .scn)'
     )
 
-    # Group action with namespace
+    # Simulator: shared ocean_sim world + this robot
+    # (robot_position, robot_orientation, rendering_quality, ... can be overridden from the CLI)
     namespace_action = GroupAction(
         actions=[
-            # Include the simulator launch file
             IncludeLaunchDescription(
                 PathJoinSubstitution([
-                    FindPackageShare('stonefish_ros2'), 'launch', 'stonefish_simulator.launch.py'
+                    FindPackageShare('ocean_sim'), 'launch', 'ocean_sim.launch.py'
                 ]),
                 launch_arguments={
-                    'simulation_data': PathJoinSubstitution([
-                        FindPackageShare('mola_auv_sim'), 'data'
+                    'world': LaunchConfiguration('world'),
+                    'robot_scenario': PathJoinSubstitution([
+                        FindPackageShare('mola_auv_sim'), 'scenarios', 'mola_auv.scn'
                     ]),
-                    'scenario_desc': PathJoinSubstitution([
-                        FindPackageShare('mola_auv_sim'), 'scenarios',
-                        PythonExpression(["'", LaunchConfiguration('scenario'), "' + '.scn'"])
-                    ]),
-                    'simulation_rate': '100.0',
-                    'window_res_x': '1200',
-                    'window_res_y': '800',
-                    'rendering_quality': 'high'
                 }.items()
             ),
         ]
@@ -141,7 +134,7 @@ def generate_launch_description():
     
     return LaunchDescription([
         robot_name_arg,
-        scenario_arg,
+        world_arg,
         namespace_action,
 
         odom2tf_node, 

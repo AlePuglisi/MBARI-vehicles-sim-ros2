@@ -1,6 +1,23 @@
 <?xml version="1.0"?>
 <scenario>
 
+	<!--
+		ROBOT: lrauv  (spawned into any ocean_sim world by ocean_sim/launch/ocean_sim.launch.py)
+		Required include arguments (passed by ocean_sim/scenarios/simulation.scn):
+			position     "x y z" spawn position, world NED [m]
+			orientation  "roll pitch yaw" spawn orientation [rad]
+		Materials: lrauv_* (and the shared Neutral) are defined in ocean_sim/scenarios/common/materials.scn
+		(a scenario has a single materials table): tune buoyancy there.
+		Generic looks (black, white, transparent, ...): ocean_sim/scenarios/common/looks.scn
+	-->
+
+	<looks>
+		<look name="lrauv_red" rgb="0.8 0.0 0.0" roughness="0.9" metalness="0.1"/>
+		<look name="lrauv_yellow" rgb="0.8 0.8 0.0" roughness="0.8" metalness="0.0"/>
+		<look name="lrauv_propeller" rgb="0.2 0.2 0.2" roughness="0.9" metalness="0.1"/>
+		<look name="lrauv_body" gray="1.0" roughness="0.9" texture="$(find lrauv_sim)/model/texture/Body.png"/>
+	</looks>
+
 	<robot name="lrauv" fixed="false" self_collisions="false">
 
 		<base_link name="base_link" type="compound" physics="submerged">
@@ -8,42 +25,42 @@
 			<!-- LRAUV Body (Back,Body,Nose) -->
 			<external_part name="Body" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="lrauv/mesh/Body.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/Body.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Body_hull_phy.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Body_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Aluminium"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_body"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Nose" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="lrauv/mesh/Nose.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/Nose.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Nose_hull_phy.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Nose_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Aluminium"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Back" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="lrauv/mesh/Back_Antenna.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/Back_Antenna.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Back_hull_phy.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Back_hull_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Aluminium"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
@@ -52,7 +69,7 @@
 			<internal_part name="Foam_Back" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.13" height="0.25"/>
 				<origin rpy="0.0 1.57 0.0" xyz="-0.72 0.0 0.0"/>
-				<material name="Foam"/>
+				<material name="lrauv_Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -60,7 +77,7 @@
 			<!-- <internal_part name="Foam_Body" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.10" height="0.5"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
-				<material name="Foam"/>
+				<material name="lrauv_Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part>  -->
@@ -68,7 +85,7 @@
 			<internal_part name="Foam_Nose" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.13" height="0.25"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.51 0.0 0.0"/>
-				<material name="Foam"/>
+				<material name="lrauv_Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -76,14 +93,14 @@
 			<!-- Foam Extra -->
 			<internal_part name="Foam_Body" type="model" physics="submerged" buoyant="true">
 				<visual>
-					<mesh filename="lrauv/mesh/phy/Foam_Body.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Foam_Body.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Foam_Body.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Foam_Body.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Foam"/>
+				<material name="lrauv_Foam"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -91,14 +108,14 @@
 			<!-- Ballast Weights -->
 			<internal_part name="Ballast" type="model" physics="submerged" buoyant="true">
 				<visual>
-					<mesh filename="lrauv/mesh/phy/Ballast.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Ballast.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="lrauv/mesh/phy/Ballast.obj" scale="1.0"/>
+					<mesh filename="$(find lrauv_sim)/model/mesh/phy/Ballast.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Ballast"/>
+				<material name="lrauv_Ballast"/>
 				<look name="white"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -111,9 +128,9 @@
 			<origin rpy="0.0 0.0 0.0" xyz="-1.38952 0.0 0.0"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.177" right="true">
-				<mesh filename="lrauv/mesh/Propeller.obj" scale="1.0"/>
-				<material name="Aluminium"/>
-				<look name="propeller"/>
+				<mesh filename="$(find lrauv_sim)/model/mesh/Propeller.obj" scale="1.0"/>
+				<material name="lrauv_Aluminium"/>
+				<look name="lrauv_propeller"/>
 			</propeller>
 		    <rotor_dynamics type="first_order">
 				<time_constant value="0.2"/>
@@ -131,8 +148,8 @@
 			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
 			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
-				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
-				<material name="Aluminium"/>
+				<mesh filename="$(find lrauv_sim)/model/mesh/Rudder.obj" scale="1.0"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
@@ -144,8 +161,8 @@
 			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
 			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
-				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
-				<material name="Aluminium"/>
+				<mesh filename="$(find lrauv_sim)/model/mesh/Rudder.obj" scale="1.0"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
@@ -157,8 +174,8 @@
 			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
 			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
-				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
-				<material name="Aluminium"/>
+				<mesh filename="$(find lrauv_sim)/model/mesh/Rudder.obj" scale="1.0"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
@@ -170,8 +187,8 @@
 			<!-- <specs lift_coeff="0.5" drag_coeff="0.1" max_angle="1.0" area="0.05" stall_angle="0.9" max_angular_rate="0.2" inverted="false"/> -->
 			<specs lift_coeff="1.5" drag_coeff="1.2" max_angle="${25*pi/180}" area="0.0295" max_angular_rate="0.2" inverted="false"/>
 			<visual>
-				<mesh filename="lrauv/mesh/Rudder.obj" scale="1.0"/>
-				<material name="Aluminium"/>
+				<mesh filename="$(find lrauv_sim)/model/mesh/Rudder.obj" scale="1.0"/>
+				<material name="lrauv_Aluminium"/>
 				<look name="lrauv_red"/>
 				<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 			</visual>
@@ -196,7 +213,7 @@
 			<specs beam_angle="22.5"/>
 			<range velocity="9.0 9.0 9.0" altitude_min="0.05" altitude_max="40.0"/>
 			<noise velocity="0.0015" altitude="0.001"/>
-			<visual filename="lrauv/mesh/dvl.obj" scale="1.0" look="black"/>
+			<visual filename="$(find lrauv_sim)/model/mesh/dvl.obj" scale="1.0" look="black"/>
 			<ros_publisher topic="/lrauv/navigator/dvl" altitude_topic="/lrauv/navigator/altitude"/>
 		</sensor> -->
                
@@ -243,7 +260,7 @@
 		</sensor>
 
 		<!--   Robot Location   -->
-		<world_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 2.0"/>
+		<world_transform xyz="$(arg position)" rpy="$(arg orientation)"/>
 
 		<!--   ROS SUBSCRIBER / PUBLISHER: THRUSTERS + RUDDERS (must share one tag) -->
 		<ros_subscriber thrusters="/lrauv/controller/thruster_setpoints_sim"

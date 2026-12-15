@@ -21,25 +21,26 @@ def generate_launch_description():
         description='Name of the robot'
     )
 
+    world_arg = DeclareLaunchArgument(
+        'world',
+        default_value='midwater_calm',
+        description='World name in ocean_sim/scenarios/worlds (or path to a world .scn)'
+    )
+
     # Group action with namespace
     namespace_action = GroupAction(
         actions=[
-            # Include the simulator launch file
+            # Shared ocean_sim world + this robot (robot_position, rendering_quality, ...
+            # can be overridden from the CLI)
             IncludeLaunchDescription(
                 PathJoinSubstitution([
-                    FindPackageShare('stonefish_ros2'), 'launch', 'stonefish_simulator.launch.py'
+                    FindPackageShare('ocean_sim'), 'launch', 'ocean_sim.launch.py'
                 ]),
                 launch_arguments={
-                    'simulation_data': PathJoinSubstitution([
-                        FindPackageShare('ricketts_sim'), 'data'
+                    'world': LaunchConfiguration('world'),
+                    'robot_scenario': PathJoinSubstitution([
+                        FindPackageShare('ricketts_sim'), 'scenarios', 'ricketts_simple.scn'
                     ]),
-                    'scenario_desc': PathJoinSubstitution([
-                        FindPackageShare('ricketts_sim'), 'scenarios', 'ocean.scn'
-                    ]),
-                    'simulation_rate': '100.0',
-                    'window_res_x': '1200',
-                    'window_res_y': '800',
-                    'rendering_quality': 'high'
                 }.items()
             ),
         ]
@@ -98,6 +99,7 @@ def generate_launch_description():
     
     return LaunchDescription([
         robot_name_arg,
+        world_arg,
         namespace_action,
 
         odom2tf_node, 

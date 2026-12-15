@@ -11,8 +11,9 @@ def generate_launch_description():
     robot_name_arg = DeclareLaunchArgument(
         'robot_name', default_value='lrauv', description='Name of the robot')
 
-    scenario_arg = DeclareLaunchArgument(
-        'scenario', default_value='ocean', description='Name of the Simulation Scenario')
+    world_arg = DeclareLaunchArgument(
+        'world', default_value='open_water',
+        description='World name in ocean_sim/scenarios/worlds (or path to a world .scn)')
 
     control_arg = DeclareLaunchArgument(
         'control', default_value='keyboard',
@@ -20,22 +21,17 @@ def generate_launch_description():
 
     namespace_action = GroupAction(
         actions=[
+            # Shared ocean_sim world + this robot (robot_position, rendering_quality, ...
+            # can be overridden from the CLI)
             IncludeLaunchDescription(
                 PathJoinSubstitution([
-                    FindPackageShare('stonefish_ros2'), 'launch', 'stonefish_simulator.launch.py'
+                    FindPackageShare('ocean_sim'), 'launch', 'ocean_sim.launch.py'
                 ]),
                 launch_arguments={
-                    'simulation_data': PathJoinSubstitution([
-                        FindPackageShare('lrauv_sim'), 'data'
+                    'world': LaunchConfiguration('world'),
+                    'robot_scenario': PathJoinSubstitution([
+                        FindPackageShare('lrauv_sim'), 'scenarios', 'lrauv.scn'
                     ]),
-                    'scenario_desc': PathJoinSubstitution([
-                        FindPackageShare('lrauv_sim'), 'scenarios',
-                        PythonExpression(["'", LaunchConfiguration('scenario'), "' + '.scn'"])
-                    ]),
-                    'simulation_rate': '100.0',
-                    'window_res_x': '1200',
-                    'window_res_y': '800',
-                    'rendering_quality': 'high'
                 }.items()
             ),
         ]
@@ -83,7 +79,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         robot_name_arg,
-        scenario_arg,
+        world_arg,
         control_arg,
         namespace_action,
         odom2tf_node,

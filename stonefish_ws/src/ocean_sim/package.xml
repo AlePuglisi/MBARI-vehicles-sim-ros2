@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ocean_sim</name>
+  <version>0.0.0</version>
+  <description>Shared Stonefish underwater worlds, reusable objects (seafloor, corals, tank, docking station, creatures) with their assets, the single materials table, and a generic launch file combining any world with any robot.</description>
+  <maintainer email="puglisialessandro27@gmail.com">ale</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>stonefish_ros2</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

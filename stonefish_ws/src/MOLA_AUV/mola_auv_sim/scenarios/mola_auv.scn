@@ -1,48 +1,66 @@
 <?xml version="1.0"?>
 <scenario>
 
+	<!--
+		ROBOT: mola_auv  (spawned into any ocean_sim world by ocean_sim/launch/ocean_sim.launch.py)
+		Required include arguments (passed by ocean_sim/scenarios/simulation.scn):
+			position     "x y z" spawn position, world NED [m]
+			orientation  "roll pitch yaw" spawn orientation [rad]
+		Materials: mola_auv_* (and the shared Neutral) are defined in ocean_sim/scenarios/common/materials.scn
+		(a scenario has a single materials table): tune buoyancy there.
+		Generic looks (black, white, transparent, ...): ocean_sim/scenarios/common/looks.scn
+	-->
+
+	<looks>
+		<look name="MOLA_propeller" rgb="0.898 0.769 0.145" roughness="0.3" metalness="0.0"/>
+		<look name="MOLA_base" gray="1.0" roughness="0.5" texture="$(find mola_auv_sim)/model/texture/base.png"/>
+		<look name="MOLA_lightR" gray="1.0" roughness="0.9" texture="$(find mola_auv_sim)/model/texture/lightR.png"/>
+		<look name="MOLA_lightL" gray="1.0" roughness="0.9" texture="$(find mola_auv_sim)/model/texture/lightL.png"/>
+		<look name="MOLA_sonar_oculus" gray="1.0" roughness="0.9" texture="$(find mola_auv_sim)/model/texture/SonarOculus.png"/>
+	</looks>
+
 	<robot name="mola_auv" fixed="false" self_collisions="false">
 
 		<base_link name="base_link" type="compound" physics="submerged">
 
 			<external_part name="Base" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="mola_auv/mesh/base.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/base.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="mola_auv/mesh/base_phy.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/base_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polyethylene"/>
+				<material name="mola_auv_Polyethylene"/>
 				<look name="MOLA_base"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Frame" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="mola_auv/mesh/frame.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/frame.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="mola_auv/mesh/frame_phy.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/frame_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polycarbonate"/>
+				<material name="mola_auv_Polycarbonate"/>
 				<look name="black"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="CameraDome" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="mola_auv/mesh/dome.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/dome.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="mola_auv/mesh/dome_phy.obj" scale="1.0"/>
+					<mesh filename="$(find mola_auv_sim)/model/mesh/dome_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Acrylic"/>
+				<material name="mola_auv_Acrylic"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
@@ -50,7 +68,7 @@
 			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.11" height="0.6"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
-				<material name="Foam"/>
+				<material name="mola_auv_Foam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -58,28 +76,28 @@
 			<internal_part name="FoamCylUL" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.025" height="0.6"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 -0.225 -0.2"/>
-				<material name="InternalFoam"/>
+				<material name="mola_auv_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
 			<internal_part name="FoamCylUR" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.025" height="0.6"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.225 -0.2"/>
-				<material name="InternalFoam"/>
+				<material name="mola_auv_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
 			<internal_part name="FoamCylDL" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.025" height="0.6"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 -0.225 0.2"/>
-				<material name="InternalFoam"/>
+				<material name="mola_auv_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
 			<internal_part name="FoamCylDR" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.025" height="0.6"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.225 0.2"/>
-				<material name="InternalFoam"/>
+				<material name="mola_auv_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -87,7 +105,7 @@
 			<internal_part name="BallastBack" type="cylinder" physics="submerged" buoyant="false">
 				<dimensions radius="0.11" height="0.03"/>
 				<origin rpy="0.0 1.57 0.0" xyz="-0.335 0.0 0.0"/>
-				<material name="Ballast"/>
+				<material name="mola_auv_Ballast"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -96,14 +114,14 @@
 
 		<link name="LightR" type="model" physics="submerged" buoyant="false">
 			<physical>
-				<mesh filename="mola_auv/mesh/lightR_phy.obj" scale="1.0"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/lightR_phy.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
 			<visual>
-				<mesh filename="mola_auv/mesh/lightR.obj" scale="1.0"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/lightR.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.005 0.0 0.0"/>
 			</visual>
-			<material name="Polyethylene"/>
+			<material name="mola_auv_Polyethylene"/>
 			<look name="MOLA_lightR"/>
 		</link>
 
@@ -118,14 +136,14 @@
 		<link name="LightL" type="model" physics="submerged" buoyant="false">
 
 			<physical>
-				<mesh filename="mola_auv/mesh/lightL_phy.obj" scale="1.0"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/lightL_phy.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
 			<visual>
-				<mesh filename="mola_auv/mesh/lightL.obj" scale="1.0"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/lightL.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.005 0.0 0.0"/>
 			</visual>
-			<material name="Polyethylene"/>
+			<material name="mola_auv_Polyethylene"/>
 			<look name="MOLA_lightR"/>
 		</link>
 
@@ -145,7 +163,7 @@
 			<origin rpy="0.0 -${45*pi/180} -${135*pi/180}" xyz="0.3 -0.182 -0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="true">
-				<mesh filename="mola_auv/mesh/ccw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/ccw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -164,7 +182,7 @@
 			<origin rpy="0.0 ${45*pi/180} -${135*pi/180}" xyz="0.3 -0.182 0.105 "/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="true" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="false">
-				<mesh filename="mola_auv/mesh/cw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/cw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -183,7 +201,7 @@
 			<origin rpy="0.0 -${45*pi/180} ${135*pi/180}" xyz="0.3 0.182 -0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="true" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="false">
-				<mesh filename="mola_auv/mesh/cw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/cw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -202,7 +220,7 @@
 			<origin rpy="0.0 ${45*pi/180} ${135*pi/180}" xyz="0.3 0.182 0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="true">
-				<mesh filename="mola_auv/mesh/ccw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/ccw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -221,7 +239,7 @@
 			<origin rpy="0.0 ${45*pi/180} ${135*pi/180}" xyz="-0.3 -0.182 -0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="true">
-				<mesh filename="mola_auv/mesh/ccw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/ccw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -240,7 +258,7 @@
 			<origin rpy="0.0 -${45*pi/180} ${135*pi/180}" xyz="-0.3 -0.182 0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="true" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="false">
-				<mesh filename="mola_auv/mesh/cw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/cw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -259,7 +277,7 @@
 			<origin rpy="0.0 ${45*pi/180} -${135*pi/180}" xyz="-0.3 0.182 -0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="true" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="false">
-				<mesh filename="mola_auv/mesh/cw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/cw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -278,7 +296,7 @@
 			<origin rpy="0.0 -${45*pi/180} -${135*pi/180}" xyz="-0.3 0.182 0.105"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.08" right="true">
-				<mesh filename="mola_auv/mesh/ccw.obj" scale="1.17"/>
+				<mesh filename="$(find mola_auv_sim)/model/mesh/ccw.obj" scale="1.17"/>
 				<material name="Neutral"/>
 				<look name="MOLA_propeller"/>
 			</propeller>
@@ -342,7 +360,7 @@
 			<specs beam_angle="22.5"/>
 			<range velocity="9.0 9.0 9.0" altitude_min="0.05" altitude_max="40.0"/>
 			<noise velocity="0.0015" altitude="0.001"/>
-			<visual filename="mola_auv/mesh/dvl.obj" scale="1.0" look="black"/>
+			<visual filename="$(find mola_auv_sim)/model/mesh/dvl.obj" scale="1.0" look="black"/>
 			<ros_publisher topic="/mola_auv/navigator/dvl" altitude_topic="/mola_auv/navigator/altitude"/>
 		</sensor>
                
@@ -425,13 +443,13 @@
 			<display colormap="hot"/>
 			<!-- <origin xyz="0.3 0 0.182" rpy="1.308 0 1.57"/> -->
 			<origin xyz="0.3 0 0.182" rpy="${pi/2} 0 ${pi/2}"/>
-			<visual filename="mola_auv/mesh/sonar_oculus_rotated.obj" scale="1.0" look="sonar_oculus"/>
+			<visual filename="$(find mola_auv_sim)/model/mesh/sonar_oculus_rotated.obj" scale="1.0" look="MOLA_sonar_oculus"/>
 			<link name="base_link"/>
 			<ros_publisher topic="/mola_auv/fls"/>
 		</sensor>
 
 		<!--   Robot Location   -->
-		<world_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 2.0"/>
+		<world_transform xyz="$(arg position)" rpy="$(arg orientation)"/>
 
 		<!--   ROS SUBSCRIBERS / PUBLISHER THRUST/FORCES   -->
 		<ros_subscriber thrusters="/mola_auv/controller/thruster_setpoints_sim" forces="/mola_auv/controller/thruster_manager/input_stamped"/>

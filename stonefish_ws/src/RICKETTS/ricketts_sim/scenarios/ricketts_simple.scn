@@ -1,6 +1,29 @@
 <?xml version="1.0"?>
 <scenario>
 
+	<!--
+		ROBOT: ricketts  (spawned into any ocean_sim world by ocean_sim/launch/ocean_sim.launch.py)
+		Required include arguments (passed by ocean_sim/scenarios/simulation.scn):
+			position     "x y z" spawn position, world NED [m]
+			orientation  "roll pitch yaw" spawn orientation [rad]
+		Materials: ricketts_* (and the shared Neutral) are defined in ocean_sim/scenarios/common/materials.scn
+		(a scenario has a single materials table): tune buoyancy there.
+		Generic looks (black, white, transparent, ...): ocean_sim/scenarios/common/looks.scn
+	-->
+
+	<looks>
+		<look name="ricketts_propeller" rgb="0.1 0.1 0.1" roughness="1.0" metalness="0.7"/>
+		<look name="ricketts_propeller_blue" rgb="0.0 0.1 0.85" roughness="0.3" metalness="0.0"/>
+		<look name="ricketts_manipulator" rgb="0.2 0.15 0.1" roughness="0.6" metalness="0.8"/>
+		<look name="ricketts_float" gray="1.0" roughness="1.0" texture="$(find ricketts_sim)/model/texture/ricketts_float.png"/>
+		<look name="ricketts_frame" gray="1.0" roughness="0.1" texture="$(find ricketts_sim)/model/texture/ricketts_frame.png"/>
+		<look name="ricketts_frame_simple" rgb="0.1 0.1 0.1" roughness="1.0" metalness="0.7"/>
+		<look name="ricketts_ducts" gray="1.0" roughness="0.1" texture="$(find ricketts_sim)/model/texture/ricketts_ducts.png"/>
+		<look name="ricketts_equipment" gray="1.0" roughness="0.1" texture="$(find ricketts_sim)/model/texture/ricketts_equipment.png"/>
+		<look name="ricketts_front_camera" gray="1.0" roughness="0.1" texture="$(find ricketts_sim)/model/texture/ricketts_front_camera.png"/>
+		<look name="ricketts_stereo_camera" gray="1.0" roughness="0.1" texture="$(find ricketts_sim)/model/texture/ricketts_stereo_camera.png"/>
+	</looks>
+
 	<robot name="ricketts" fixed="false" self_collisions="false">
 
 		<!--   RICKETTS BASE  -->
@@ -8,56 +31,56 @@
 
 			<external_part name="Float" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="ricketts/mesh/ricketts_float.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_float.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="ricketts/mesh/ricketts_float_phy.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_float_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polyethylene"/>
+				<material name="ricketts_Polyethylene"/>
 				<look name="ricketts_float"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Frame" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="ricketts/mesh/ricketts_frame.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_frame.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="ricketts/mesh/ricketts_frame_phy_v2.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_frame_phy_v2.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polycarbonate"/>
+				<material name="ricketts_Polycarbonate"/>
 				<look name="ricketts_frame_simple"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Equipment" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="ricketts/mesh/ricketts_equipment.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_equipment.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="ricketts/mesh/ricketts_equipment_phy_v2.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_equipment_phy_v2.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polycarbonate"/>
+				<material name="ricketts_Polycarbonate"/>
 				<look name="ricketts_equipment"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 
 			<external_part name="Ducts" type="model" physics="submerged" buoyant="false">
 				<visual>
-					<mesh filename="ricketts/mesh/ricketts_ducts.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_ducts.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</visual>
 				<physical>
-					<mesh filename="ricketts/mesh/ricketts_ducts_phy.obj" scale="1.0"/>
+					<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_ducts_phy.obj" scale="1.0"/>
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
-				<material name="Polycarbonate"/>
+				<material name="ricketts_Polycarbonate"/>
 				<look name="ricketts_ducts"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
@@ -67,7 +90,7 @@
 			<internal_part name="Foam" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.5" height="3.0"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 0.0"/>
-				<material name="Foam"/>
+				<material name="ricketts_Foam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part>  -->
@@ -75,21 +98,21 @@
 			<internal_part name="FoamCylUL" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.38" height="2.5"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 -0.5 -1.0"/>
-				<material name="InternalFoam"/>
+				<material name="ricketts_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
 			<!-- <internal_part name="FoamCyl" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.35" height="3.0"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.0 -1.0"/>
-				<material name="InternalFoam"/>
+				<material name="ricketts_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part>  -->
 			<internal_part name="FoamCylUR" type="cylinder" physics="submerged" buoyant="true">
 				<dimensions radius="0.38" height="2.5"/>
 				<origin rpy="0.0 1.57 0.0" xyz="0.0 0.5 -1.0"/>
-				<material name="InternalFoam"/>
+				<material name="ricketts_InternalFoam"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part> 
@@ -99,7 +122,7 @@
 			<!-- <internal_part name="BallastBack" type="cylinder" physics="submerged" buoyant="false">
 				<dimensions radius="0.1" height="0.0115"/>
 				<origin rpy="0.0 1.57 0.0" xyz="-0.335 0.0 0.0"/>
-				<material name="Ballast"/>
+				<material name="ricketts_Ballast"/>
 				<look name="transparent"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</internal_part>  -->
@@ -119,14 +142,14 @@
 		</joint>
 		<link name="FrontCameraLink" type="model" physics="submerged" buoyant="true">
 			<visual>
-				<mesh filename="ricketts/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</visual>
 			<physical>
-				<mesh filename="ricketts/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
-			<material name="Acrylic"/>
+			<material name="ricketts_Acrylic"/>
 			<look name="black"/>
 		</link>
 		<joint name="FrontCameraLink_FrontCamera" type="revolute">
@@ -138,14 +161,14 @@
 		</joint>
 		<link name="FrontCamera" type="model" physics="submerged" buoyant="true">
 			<visual>
-				<mesh filename="ricketts/mesh/ricketts_front_camera.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_front_camera.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</visual>
 			<physical>
-				<mesh filename="ricketts/mesh/ricketts_front_camera_phy.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_front_camera_phy.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
-			<material name="Acrylic"/>
+			<material name="ricketts_Acrylic"/>
 			<look name="ricketts_front_camera"/>
 		</link>
 
@@ -160,14 +183,14 @@
 		</joint>
 		<link name="StereoCameraLink" type="model" physics="submerged" buoyant="true">
 			<visual>
-				<mesh filename="ricketts/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</visual>
 			<physical>
-				<mesh filename="ricketts/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_base_to_camera_link.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
-			<material name="Acrylic"/>
+			<material name="ricketts_Acrylic"/>
 			<look name="black"/>
 		</link>
 		<joint name="StereoLink_StereoCamera" type="revolute">
@@ -179,14 +202,14 @@
 		</joint>
 		<link name="StereoCamera" type="model" physics="submerged" buoyant="true">
 			<visual>
-				<mesh filename="ricketts/mesh/ricketts_stereo_camera.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_stereo_camera.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</visual>
 			<physical>
-				<mesh filename="ricketts/mesh/ricketts_stereo_camera_phy.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/ricketts_stereo_camera_phy.obj" scale="1.0"/>
 				<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</physical>
-			<material name="Acrylic"/>
+			<material name="ricketts_Acrylic"/>
 			<look name="ricketts_stereo_camera"/>
 		</link>
 
@@ -199,7 +222,7 @@
 			<origin rpy="0.0 ${pi/2 + pi/12} ${-pi/2}" xyz="0.5862 -0.6582 -1.0133"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -218,7 +241,7 @@
 			<origin rpy="0.0 ${75/180 * pi} ${-pi/2}" xyz="0.5862 0.6582 -1.0133"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -237,7 +260,7 @@
 			<origin rpy="0.0 ${pi/2} 0.0" xyz="-1.2834 0.0 -0.9832"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -256,7 +279,7 @@
 			<origin rpy="0.0 0.0 ${pi/4}" xyz="1.2564 -0.4709 -0.3321"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -275,7 +298,7 @@
 			<origin rpy="0.0 0.0 ${-pi/4}" xyz="1.2564 0.4709 -0.3321"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -294,7 +317,7 @@
 			<origin rpy="0.0 0.0 ${pi/2 + pi/4}" xyz="-1.2834 -0.6001 -0.3321"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -313,7 +336,7 @@
 			<origin rpy="0.0 0.0 ${-pi/2 - pi/4}" xyz="-1.2643  0.6001 -0.3321"/>
     		<specs max_setpoint="${3500.0/60.0*2.0*pi}" inverted_setpoint="false" normalized_setpoint="true"/>
 			<propeller diameter="0.37" right="true">
-				<mesh filename="ricketts/mesh/propeller.obj" scale="1.0"/>
+				<mesh filename="$(find ricketts_sim)/model/mesh/propeller.obj" scale="1.0"/>
 				<material name="Neutral"/>
 				<look name="ricketts_propeller"/>
 			</propeller>
@@ -409,14 +432,16 @@
 			<ros_publisher topic="/bluerov/navigator/imu"/>
 		</sensor> -->
                
-		<sensor name="INS" rate="100.0" type="ins">
+		<!-- Disabled like in mola_auv.scn / lrauv.scn: Stonefish 1.6.0 rejects type="ins"
+		     ("Sensor type 'ins' not supported!") and the whole robot fails to parse. -->
+		<!-- <sensor name="INS" rate="100.0" type="ins">
 			<output_frame rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			<noise angular_velocity="0.00001745" linear_acceleration="0.00005"/>
 			<external_sensors dvl="dvl" gps="gps" pressure="pressure"/>
 			<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			<link name="Base"/>
 		    <ros_publisher topic="/ricketts/navigator/ins"/>
-		</sensor>
+		</sensor> -->
 
 
 		<sensor name="GPS" type="gps" rate="1.0">
@@ -466,7 +491,7 @@
 			<ros_publisher topic="/ricketts/fls"/>
 		</sensor>
 
-		<world_transform rpy="0.0 0.0 0.0" xyz="0.0 0 2.0"/>
+		<world_transform xyz="$(arg position)" rpy="$(arg orientation)"/>
 
 		<!--   ROS SUBSCRIBERS / PUBLISHER THRUST/FORCES   -->
 		<ros_subscriber thrusters="/ricketts/controller/thruster_setpoints_sim" forces="/ricketts/controller/thruster_manager/input_stamped"/>

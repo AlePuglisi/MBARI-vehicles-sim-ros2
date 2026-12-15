@@ -89,7 +89,7 @@ class MolaKeyboardController(Node):
         self.declare_parameter('rate', 20.0)           # publish rate [Hz]
         self.declare_parameter(
             'image_dir',
-            '/home/ale/projects/MBARI-vehicles-sim-ros2/stonefish_ws/src/MOLA_AUV/mola_auv_sim/data/images')
+            os.path.expanduser('~/stonefish_images/mola_auv'))
         self.step = self.get_parameter('step').value
         self.servo_step = self.get_parameter('servo_step').value
         self.img_dir = self.get_parameter('image_dir').value

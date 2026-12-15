@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		ENTRY SCENARIO: one world + one robot, chosen at launch time.
+		Loaded by ocean_sim/launch/ocean_sim.launch.py, which sets these string parameters
+		on the stonefish_simulator node ($(param ...) is resolved by stonefish_ros2):
+			world_scenario     absolute path of a world .scn  (environment, materials, looks, objects)
+			robot_scenario     absolute path of a robot .scn  (robot + its own looks)
+			robot_position     "x y z"             spawn position, world NED [m]
+			robot_orientation  "roll pitch yaw"    spawn orientation [rad]
+		The robot .scn receives the spawn pose as include arguments: $(arg position), $(arg orientation).
+	-->
+
+	<include file="$(param world_scenario)"/>
+
+	<include file="$(param robot_scenario)">
+		<arg name="position" value="$(param robot_position)"/>
+		<arg name="orientation" value="$(param robot_orientation)"/>
+	</include>
+
+</scenario>

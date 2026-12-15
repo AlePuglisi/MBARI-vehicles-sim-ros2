@@ -6,30 +6,30 @@
 		<look name="Black" rgb="0.0 0.0 0.0" roughness="1.0" metalness="0.1"/>
 		<look name="White" rgb="1.0 1.0 1.0" roughness="1.0" metalness="0.1"/>
 
-		<look name="tag36h11_ID103_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID103_24cm.png"/>
-		<look name="tag36h11_ID107_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID107_24cm.png"/>
-		<look name="tag36h11_ID113_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID113_24cm.png"/>
-		<look name="tag36h11_ID117_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID117_24cm.png"/>
-		<look name="tag36h11_ID203_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID203_24cm.png"/>
-		<look name="tag36h11_ID207_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID207_24cm.png"/>
-		<look name="tag36h11_ID213_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID213_24cm.png"/>
-		<look name="tag36h11_ID217_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID217_24cm.png"/>
+		<look name="tag36h11_ID103_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID103_24cm.png"/>
+		<look name="tag36h11_ID107_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID107_24cm.png"/>
+		<look name="tag36h11_ID113_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID113_24cm.png"/>
+		<look name="tag36h11_ID117_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID117_24cm.png"/>
+		<look name="tag36h11_ID203_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID203_24cm.png"/>
+		<look name="tag36h11_ID207_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID207_24cm.png"/>
+		<look name="tag36h11_ID213_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID213_24cm.png"/>
+		<look name="tag36h11_ID217_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID217_24cm.png"/>
 
-		<look name="tag36h11_ID70_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID70_24cm.png"/>
-		<look name="tag36h11_ID71_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID71_24cm.png"/>
-		<look name="tag36h11_ID72_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID72_24cm.png"/>
-		<look name="tag36h11_ID73_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID73_24cm.png"/>
-		<look name="tag36h11_ID82_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID82_24cm.png"/>
-		<look name="tag36h11_ID83_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID83_24cm.png"/>
-		<look name="tag36h11_ID84_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID84_24cm.png"/>
-		<look name="tag36h11_ID85_24cm" gray="1.0" roughness="1.0" texture="docking_station/texture/tag36h11_ID85_24cm.png"/>
+		<look name="tag36h11_ID70_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID70_24cm.png"/>
+		<look name="tag36h11_ID71_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID71_24cm.png"/>
+		<look name="tag36h11_ID72_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID72_24cm.png"/>
+		<look name="tag36h11_ID73_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID73_24cm.png"/>
+		<look name="tag36h11_ID82_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID82_24cm.png"/>
+		<look name="tag36h11_ID83_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID83_24cm.png"/>
+		<look name="tag36h11_ID84_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID84_24cm.png"/>
+		<look name="tag36h11_ID85_24cm" gray="1.0" roughness="1.0" texture="$(find ocean_sim)/data/docking_station/texture/tag36h11_ID85_24cm.png"/>
 
     </looks>   
 
     <!--   Docking Station components  -->
 	<static name="DockingFrame" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/docking_station_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/docking_station_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -39,7 +39,7 @@
 
 	<static name="DockingMagnet" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/docking_station_magnet.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/docking_station_magnet.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -49,7 +49,7 @@
 
 	<static name="DockingMarkerBoard" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/docking_station_markerboard.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/docking_station_markerboard.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -60,7 +60,7 @@
     <!--   Docking Station (Base) Fiducial Markers  -->
     <static name="MarkerFL" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -69,7 +69,7 @@
 	</static>
     <static name="MarkerFR" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -78,7 +78,7 @@
 	</static>
     <static name="MarkerBL" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -87,7 +87,7 @@
 	</static>
     <static name="MarkerBR" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -96,7 +96,7 @@
 	</static>
     <static name="MarkerRF" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -105,7 +105,7 @@
 	</static>
     <static name="MarkerRB" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -114,7 +114,7 @@
 	</static>
     <static name="MarkerLF" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -123,7 +123,7 @@
 	</static>
     <static name="MarkerLB" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -135,7 +135,7 @@
 
     <static name="MarkerF11" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -144,7 +144,7 @@
 	</static>
     <static name="MarkerF12" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -153,7 +153,7 @@
 	</static>
     <static name="MarkerF13" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -162,7 +162,7 @@
 	</static>
     <static name="MarkerF14" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -171,7 +171,7 @@
 	</static>
     <static name="MarkerF21" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -180,7 +180,7 @@
 	</static>
     <static name="MarkerF22" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -189,7 +189,7 @@
 	</static>
     <static name="MarkerF23" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -198,7 +198,7 @@
 	</static>
     <static name="MarkerF24" type="model">
 		<physical>
-			<mesh filename="docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/docking_station/mesh/marker_frame.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>

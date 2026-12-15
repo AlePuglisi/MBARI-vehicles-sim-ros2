@@ -41,13 +41,13 @@
     </material>
 
     <material name="ricketts_float">
-        <texture filename="package://ricketts_sim/data/ricketts/texture/ricketts_float.png"/>
+        <texture filename="package://ricketts_sim/model/texture/ricketts_float.png"/>
     </material>
     <material name="ricketts_front_camera">
-        <texture filename="package://ricketts_sim/data/ricketts/texture/ricketts_front_camera.png"/>
+        <texture filename="package://ricketts_sim/model/texture/ricketts_front_camera.png"/>
     </material>
     <material name="ricketts_stereo_camera">
-        <texture filename="package://ricketts_sim/data/ricketts/texture/ricketts_stereo_camera.png"/>
+        <texture filename="package://ricketts_sim/model/texture/ricketts_stereo_camera.png"/>
     </material>
 
 </robot>

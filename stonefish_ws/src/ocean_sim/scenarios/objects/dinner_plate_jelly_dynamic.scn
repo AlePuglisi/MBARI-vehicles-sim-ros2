@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<!--
+		Dynamic (buoyant) dinner plate jelly, uses the shared "Jelly" material.
+		Required include argument:
+			position  "x y z" in world NED [m], e.g. <arg name="position" value="5.0 0.0 2.0"/>
+	-->
+
+	<looks>
+		<look name="dinner_plate_jelly" rgb="0.52 0.72 0.89" roughness="0.3"/>
+	</looks>
+
+	<dynamic name="DinnerPlateJelly" type="model" physics="submerged" buoyant="true">
+		<physical>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly_phy.obj" scale="1.0"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</physical>
+		<visual>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly.obj" scale="1.0"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</visual>
+
+		<material name="Jelly"/>
+		<look name="dinner_plate_jelly"/>
+
+		<mass value="0.25"/>
+		<inertia xyz="1.0 1.0 1.0"/>
+
+		<world_transform rpy="0.0 0.0 0.0" xyz="$(arg position)"/>
+	</dynamic>
+
+</scenario>

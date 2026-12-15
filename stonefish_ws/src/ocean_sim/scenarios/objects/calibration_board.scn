@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<looks>
+		<look name="calibChess14x10" gray="1.0" roughness="0.9" texture="$(find ocean_sim)/data/calibration_marker/texture/chessBoard14x10.png"/>
+	</looks>
+
+	<!-- 14x10 chessboard for camera calibration -->
+	<static name="CalibChess14x10" type="model">
+		<physical>
+			<mesh filename="$(find ocean_sim)/data/calibration_marker/mesh/supportA4.obj" scale="2.0" convex="false"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</physical>
+		<material name="Neutral"/>
+		<look name="calibChess14x10"/>
+		<world_transform xyz="2.0 0.0 2.0" rpy="0.0 0.0 0.0"/>
+	</static>
+
+</scenario>

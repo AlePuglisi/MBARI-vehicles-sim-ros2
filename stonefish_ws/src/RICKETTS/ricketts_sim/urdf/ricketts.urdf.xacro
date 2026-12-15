@@ -10,7 +10,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_frame.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_frame.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="ricketts_frame"/>
       </visual>
@@ -23,7 +23,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_float.obj" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_float.obj" scale="1.0 1.0 1.0"/>
         </geometry>
       </visual>
     </link>
@@ -35,7 +35,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_equipment.obj" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_equipment.obj" scale="1.0 1.0 1.0"/>
         </geometry>
       </visual>
     </link>
@@ -47,7 +47,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_ducts.obj" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_ducts.obj" scale="1.0 1.0 1.0"/>
         </geometry>
       </visual>
     </link>
@@ -60,7 +60,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_frame_to_camera_link.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_frame_to_camera_link.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="black"/>
       </visual>
@@ -73,7 +73,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_front_camera.obj" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_front_camera.obj" scale="1.0 1.0 1.0"/>
         </geometry>
         <!-- <material name="ricketts_front_camera"/> -->
       </visual>
@@ -86,7 +86,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_frame_to_camera_link.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_frame_to_camera_link.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="black"/>
       </visual>
@@ -99,7 +99,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/rviz/ricketts_stereo_camera.obj" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/rviz/ricketts_stereo_camera.obj" scale="1.0 1.0 1.0"/>
         </geometry>
         <!-- <material name="ricketts_stereo_camera"/> -->
       </visual>
@@ -113,7 +113,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -139,7 +139,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -166,7 +166,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -192,7 +192,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -218,7 +218,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -244,7 +244,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>
@@ -270,7 +270,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://ricketts_sim/data/ricketts/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
+            filename="package://ricketts_sim/model/mesh/propeller.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="propeller"/>
       </visual>

@@ -2,33 +2,33 @@
 <scenario>
 
     <looks>
-        <look name="CoralColors1" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/corals0.png"
-                                                                        normal_map="corals/texture/corals_normal.png"/>
-        <look name="CoralColors2" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/corals1.png"
-                                                                        normal_map="corals/texture/corals_normal.png"/>
-        <look name="CoralTree" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/coralsTree.png"
-                                                                        normal_map="corals/texture/coralsTree_normal.png"/>
+        <look name="CoralColors1" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/corals0.png"
+                                                                        normal_map="$(find ocean_sim)/data/corals/texture/corals_normal.png"/>
+        <look name="CoralColors2" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/corals1.png"
+                                                                        normal_map="$(find ocean_sim)/data/corals/texture/corals_normal.png"/>
+        <look name="CoralTree" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/coralsTree.png"
+                                                                        normal_map="$(find ocean_sim)/data/corals/texture/coralsTree_normal.png"/>
 
-        <look name="GiantClamInside" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/GiantClamInside.jpg"
-                                                                        normal_map="corals/texture/GiantClamInside_normal.jpg"/>
-        <look name="GiantClamOutside" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/GiantClamOutside.jpg"/>
+        <look name="GiantClamInside" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/GiantClamInside.jpg"
+                                                                        normal_map="$(find ocean_sim)/data/corals/texture/GiantClamInside_normal.jpg"/>
+        <look name="GiantClamOutside" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/GiantClamOutside.jpg"/>
 
-        <look name="CoralFrame" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrame.png"/>
+        <look name="CoralFrame" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrame.png"/>
 
-        <look name="CoralFiducialA" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameFiducial0_37.png"/>
-        <look name="CoralCoralsA" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameCoralsA.png"/>
+        <look name="CoralFiducialA" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameFiducial0_37.png"/>
+        <look name="CoralCoralsA" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameCoralsA.png"/>
 
-        <look name="CoralFiducialB" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameFiducial0_37.png"/>
-        <look name="CoralCoralsAB" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameCoralsB.png"/>
+        <look name="CoralFiducialB" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameFiducial0_37.png"/>
+        <look name="CoralCoralsB" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameCoralsB.png"/>
 
-		<look name="CoralFiducialC" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameFiducial0_37.png"/>
-        <look name="CoralCoralsC" gray="1.0" roughness="1.0" metalness="0.0" texture="corals/texture/CoralFrameCoralsC.png"/>
+		<look name="CoralFiducialC" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameFiducial0_37.png"/>
+        <look name="CoralCoralsC" gray="1.0" roughness="1.0" metalness="0.0" texture="$(find ocean_sim)/data/corals/texture/CoralFrameCoralsC.png"/>
 
     </looks>   
 
 	<static name="CoralBrain_Brown01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/brain.obj" scale="3.0" convex="true"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/brain.obj" scale="3.0" convex="true"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -37,7 +37,7 @@
 	</static>
 	<static name="CoralBrain_Brown02" type="model">
 		<physical>
-			<mesh filename="corals/mesh/brain.obj" scale="1.0" convex="true"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/brain.obj" scale="1.0" convex="true"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -46,7 +46,7 @@
 	</static>
 	<static name="CoralBrain_Brown03" type="model">
 		<physical>
-			<mesh filename="corals/mesh/brain.obj" scale="2.5.0" convex="true"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/brain.obj" scale="2.5.0" convex="true"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -55,7 +55,7 @@
 	</static>
 	<static name="CoralBrain_Brown04" type="model">
 		<physical>
-			<mesh filename="corals/mesh/brain.obj" scale="1.0" convex="true"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/brain.obj" scale="1.0" convex="true"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -65,7 +65,7 @@
 
 	<static name="CoralTubolar_Yellow01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -74,7 +74,7 @@
 	</static>
 	<static name="CoralTubolar_Yellow02" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar.obj" scale="3.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar.obj" scale="3.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -84,7 +84,7 @@
 
     <static name="CoralTubolarBig_Red01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar_big.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar_big.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -93,7 +93,7 @@
 	</static>
     <static name="CoralTubolarBig_Red02" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -103,7 +103,7 @@
 
     <static name="CoralTubolarBig_Yellow01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -112,7 +112,7 @@
 	</static>
     <static name="CoralTubolarBig_Yellow02" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tubolar_big.obj" scale="1.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -122,7 +122,7 @@
 
     <static name="Sponge_Yellow01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/sponge.obj" scale="2.0" convex="true"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/sponge.obj" scale="2.0" convex="true"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -132,7 +132,7 @@
 
     <static name="CoralTree_01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/tree.obj" scale="2.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/tree.obj" scale="2.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -142,7 +142,7 @@
 
 	<!-- <static name="GiantClaims01" type="model">
 		<physical>
-			<mesh filename="corals/mesh/giant_claim.obj" scale="1.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/giant_claim.obj" scale="1.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -152,7 +152,7 @@
 
 	<static name="GIantClam01_inside" type="model">
 		<physical>
-			<mesh filename="corals/mesh/giant_clam_inside.obj" scale="1.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/giant_clam_inside.obj" scale="1.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -161,7 +161,7 @@
 	</static>
 	<static name="GIantClam01_outside" type="model">
 		<physical>
-			<mesh filename="corals/mesh/giant_clam_outside.obj" scale="1.5" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/giant_clam_outside.obj" scale="1.5" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -171,7 +171,7 @@
 
 	<static name="CoralRestoration_A" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -180,7 +180,7 @@
 	</static>
 	<static name="CoralRestorationFiducial_A" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -189,7 +189,7 @@
 	</static>
 	<static name="CoralRestorationCorals_A" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_coralsA.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_coralsA.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -199,7 +199,7 @@
 
 	<static name="CoralRestoration_B" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -208,7 +208,7 @@
 	</static>
 	<static name="CoralRestorationFiducial_B" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -217,7 +217,7 @@
 	</static>
 	<static name="CoralRestoration01Corals_B" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_coralsB.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_coralsB.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -227,7 +227,7 @@
 
 	<static name="CoralRestorationC" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -236,7 +236,7 @@
 	</static>
 	<static name="CoralRestorationFiducial_C" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_fiducial.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>
@@ -245,7 +245,7 @@
 	</static>
 	<static name="CoralRestoration01Corals_C" type="model">
 		<physical>
-			<mesh filename="corals/mesh/coral_restoration_frame_coralsC.obj" scale="2.0" convex="false"/>
+			<mesh filename="$(find ocean_sim)/data/corals/mesh/coral_restoration_frame_coralsC.obj" scale="2.0" convex="false"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<material name="Neutral"/>

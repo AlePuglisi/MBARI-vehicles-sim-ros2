@@ -21,8 +21,8 @@ install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}/
 )
 
-# Install data and scenarios folders
-install(DIRECTORY data scenarios urdf cfg
+# Install robot model (meshes, textures), scenarios and visualization files
+install(DIRECTORY model scenarios urdf cfg
   DESTINATION share/${PROJECT_NAME}
 )
 

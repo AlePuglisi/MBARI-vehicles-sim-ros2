@@ -10,7 +10,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/mola_auv_base.obj" scale="1.0 1.0 1.0"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/mola_auv_base.obj" scale="1.0 1.0 1.0"/>
         </geometry>
         <!-- <material name="base"/> -->
       </visual>
@@ -23,7 +23,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/mola_auv_frame.stl" scale="1.0 1.0 1.0"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/mola_auv_frame.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="black"/>
       </visual>
@@ -36,7 +36,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/mola_auv_dome.stl" scale="1.0 1.0 1.0"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/mola_auv_dome.stl" scale="1.0 1.0 1.0"/>
         </geometry>
         <material name="glass"/>
       </visual>
@@ -50,7 +50,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/mola_auv_lightL.obj" scale="1.0 1.0 1.0"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/mola_auv_lightL.obj" scale="1.0 1.0 1.0"/>
         </geometry>
         <!-- <material name="light"/> -->
       </visual>
@@ -63,7 +63,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/mola_auv_lightR.obj" scale="1.0 1.0 1.0"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/mola_auv_lightR.obj" scale="1.0 1.0 1.0"/>
         </geometry>
         <!-- <material name="light"/> -->
       </visual>
@@ -77,7 +77,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -103,7 +103,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -129,7 +129,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -156,7 +156,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -182,7 +182,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -208,7 +208,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -234,7 +234,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/cw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>
@@ -261,7 +261,7 @@
           rpy="0 0 0" />
         <geometry>
           <mesh
-            filename="package://mola_auv_sim/data/mola_auv/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
+            filename="package://mola_auv_sim/model/mesh/rviz/ccw.stl" scale="1.17 1.17 1.17"/>
         </geometry>
         <material name="yellow"/>
       </visual>

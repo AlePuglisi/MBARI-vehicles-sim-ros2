@@ -61,8 +61,7 @@ class LrauvJoystickController(Node):
         self.declare_parameter('yaw_sign', 1.0)            # flip if stick right turns left
         self.declare_parameter('pitch_sign', 1.0)          # flip if stick up pitches down
         self.declare_parameter('deadzone', 0.05)
-        self.declare_parameter('image_dir',
-            '/home/ale/projects/MBARI-vehicles-sim-ros2/stonefish_ws/src/lrauv/lrauv_sim/data/images')
+        self.declare_parameter('image_dir', os.path.expanduser('~/stonefish_images/lrauv'))
         self.max_thrust = self.get_parameter('max_thrust').value
         self.max_rudder = self.get_parameter('max_rudder_angle').value
         self.thrust_sign = self.get_parameter('thrust_sign').value

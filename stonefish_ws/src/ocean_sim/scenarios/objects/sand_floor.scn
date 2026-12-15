@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<looks>
+		<!-- <look name="sand_floor" gray="1.0" roughness="0.9" texture="$(find ocean_sim)/data/sand_floor/texture/color4k.jpg" normal_map="$(find ocean_sim)/data/sand_floor/texture/normal4k_compressed.png"/> -->
+		<look name="sand_floor" gray="1.0" roughness="0.9" texture="$(find ocean_sim)/data/sand_floor/texture/color4k.jpg" normal_map="$(find ocean_sim)/data/sand_floor/texture/normal.png"/>
+	</looks>
+
+	<static name="SandFloor" type="model">
+		<physical>
+			<mesh filename="$(find ocean_sim)/data/sand_floor/mesh/sand_floor.obj" scale="0.3" convex="false"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</physical>
+		<material name="Neutral"/>
+		<look name="sand_floor"/>
+		<world_transform xyz="0.0 0.0 8.0" rpy="0.0 0.0 0.0"/>
+	</static>
+
+</scenario>

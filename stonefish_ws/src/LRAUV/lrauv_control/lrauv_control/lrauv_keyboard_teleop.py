@@ -91,8 +91,7 @@ class LrauvKeyboardController(Node):
         self.declare_parameter('thrust_sign', 1.0)
         self.declare_parameter('yaw_sign', 1.0)
         self.declare_parameter('pitch_sign', 1.0)
-        self.declare_parameter('image_dir',
-            '/home/ale/projects/MBARI-vehicles-sim-ros2/stonefish_ws/src/lrauv/lrauv_sim/data/images')
+        self.declare_parameter('image_dir', os.path.expanduser('~/stonefish_images/lrauv'))
         self.step = self.get_parameter('step').value
         self.max_thrust = self.get_parameter('max_thrust').value
         self.max_rudder = self.get_parameter('max_rudder_angle').value

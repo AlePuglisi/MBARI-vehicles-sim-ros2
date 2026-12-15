@@ -32,7 +32,8 @@ class WeightedJoystickController(Node):
         self.cv_bridge = CvBridge() 
         self.img_count = 1
         self.cv_image = None
-        self.img_path = "/home/ale/projects/MBARI-vehicles-sim-ros2/stonefish_ws/src/MOLA_AUV/mola_auv_sim/data/images"
+        self.declare_parameter('image_dir', os.path.expanduser('~/stonefish_images/mola_auv'))
+        self.img_dir = self.get_parameter('image_dir').value
 
         self.rov_control_pub = self.create_publisher(
             Float64MultiArray, 
@@ -340,7 +341,8 @@ class WeightedJoystickController(Node):
 
         if buttons[self.buttons_index_["triangle"]] == 1 and self.cv_image is not None:
             # Button just pressed (rising edge)
-            full_img_path = self.img_path + 'camera_' + str(self.img_count) + ".jpg"
+            os.makedirs(self.img_dir, exist_ok=True)
+            full_img_path = os.path.join(self.img_dir, f'camera_{self.img_count}.jpg')
             cv2.imwrite(full_img_path, self.cv_image)  
             self.img_count += 1
 

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<!--
+		Static dinner plate jelly.
+		Required include argument:
+			position  "x y z" in world NED [m], e.g. <arg name="position" value="0.0 0.0 5.0"/>
+	-->
+
+	<looks>
+		<look name="dinner_plate_jelly" rgb="0.52 0.72 0.89" roughness="0.3"/>
+	</looks>
+
+	<static name="DinnerPlateJelly" type="model">
+		<physical>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly_phy.obj" scale="1.0"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</physical>
+		<visual>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly.obj" scale="1.0"/>
+			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+		</visual>
+		<material name="Neutral"/>
+		<look name="dinner_plate_jelly"/>
+		<world_transform xyz="$(arg position)" rpy="0.0 0.0 0.0"/>
+	</static>
+
+</scenario>

@@ -1,13 +1,19 @@
 <?xml version="1.0"?>
 <scenario>
-    
+
+	<!-- Animated dinner plate jelly following a fixed spline trajectory (absolute keypoints). -->
+
+	<looks>
+		<look name="dinner_plate_jelly" rgb="0.52 0.72 0.89" roughness="0.3"/>
+	</looks>
+
 	<animated name="DinnerPlateJelly" type="model" collisions="false">
 		<physical>
-			<mesh filename="dinner_plate_jelly/dinner_plate_jelly_phy.obj" scale="1.0"/>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly_phy.obj" scale="1.0"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</physical>
 		<visual>
-			<mesh filename="dinner_plate_jelly/dinner_plate_jelly.obj" scale="1.0"/>
+			<mesh filename="$(find ocean_sim)/data/dinner_plate_jelly/dinner_plate_jelly.obj" scale="1.0"/>
 			<origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
 		</visual>
 		<material name="Neutral"/>

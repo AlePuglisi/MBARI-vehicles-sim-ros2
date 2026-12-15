@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<scenario>
+
+	<!--
+		SINGLE MATERIALS TABLE for every simulation (included by every world in ../worlds).
+
+		Stonefish parses only the FIRST <materials> block of a scenario, and silently renames a
+		duplicated material ("Foam" -> "Foam1") while lookups keep hitting the first one.
+		Therefore: robots and objects must NOT define their own <materials> block, and every
+		robot-tuned material is prefixed with the robot name (<robot name="..."> in its .scn),
+		e.g. mola_auv_Foam, so each vehicle keeps its own buoyancy tuning in a shared world.
+
+		To add a robot: append a prefixed group below and its friction pairs.
+		Friction pairs that are not listed default to static=1.0 dynamic=1.0 (e.g. robot vs robot).
+	-->
+
+	<materials>
+		<!-- ==== Shared ==== -->
+		<!-- Generic material for static scenery (seafloor, corals, tank, docking station) -->
+		<material name="Neutral" density="1000.0" restitution="0.5"/>
+		<!-- Dynamic (buoyant) creatures, e.g. dinner_plate_jelly_dynamic.scn -->
+		<material name="Jelly" density="300.0" restitution="0.5"/>
+
+		<!-- ==== MOLA AUV  (mola_auv_sim/scenarios/mola_auv.scn) ==== -->
+		<!-- Subsea buoyancy foam: R-3318 -->
+		<material name="mola_auv_Foam" density="30.0" restitution="0.3"/>
+		<!-- Fake buoyancy foam -->
+		<material name="mola_auv_InternalFoam" density="40.0" restitution="0.3"/>
+		<material name="mola_auv_Polyethylene" density="400.0" restitution="0.75"/>
+		<material name="mola_auv_Polycarbonate" density="435.0" restitution="0.75"/>
+		<material name="mola_auv_Acrylic" density="300.0" restitution="0.9"/>
+		<material name="mola_auv_Ballast" density="408.0" restitution="0.75"/>
+
+		<!-- ==== LRAUV  (lrauv_sim/scenarios/lrauv.scn) ==== -->
+		<!-- Buoyancy foam -->
+		<material name="lrauv_Foam" density="50.0" restitution="0.3"/>
+		<!-- Fake buoyancy foam -->
+		<material name="lrauv_InternalFoam" density="40.0" restitution="0.3"/>
+		<!-- Frame -->
+		<material name="lrauv_Aluminium" density="800.0" restitution="0.75"/>
+		<!-- Ballast for buoyancy balance -->
+		<material name="lrauv_Ballast" density="1000.0" restitution="0.75"/>
+
+		<!-- ==== ROV Doc Ricketts  (ricketts_sim/scenarios/ricketts_simple.scn) ==== -->
+		<!-- Subsea buoyancy foam -->
+		<material name="ricketts_Foam" density="40.0" restitution="0.3"/>
+		<!-- Fake buoyancy foam -->
+		<material name="ricketts_InternalFoam" density="30.0" restitution="0.3"/>
+		<material name="ricketts_Polyethylene" density="400.0" restitution="0.75"/>
+		<material name="ricketts_Polycarbonate" density="435.0" restitution="0.75"/>
+		<material name="ricketts_Acrylic" density="1100.0" restitution="0.9"/>
+		<material name="ricketts_Ballast" density="570.0" restitution="0.75"/>
+
+		<friction_table>
+			<!-- Shared -->
+			<friction material1="Neutral" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="Neutral" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="Jelly" material2="Jelly" static="0.5" dynamic="0.2"/>
+
+			<!-- mola_auv: own parts + contacts with shared materials -->
+			<friction material1="mola_auv_Foam" material2="mola_auv_Foam" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="mola_auv_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="mola_auv_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="mola_auv_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="mola_auv_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="mola_auv_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="mola_auv_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="mola_auv_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="mola_auv_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="mola_auv_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="mola_auv_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="mola_auv_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polycarbonate" material2="mola_auv_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polycarbonate" material2="mola_auv_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polycarbonate" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Acrylic" material2="mola_auv_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Acrylic" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Ballast" material2="mola_auv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Foam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_InternalFoam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polyethylene" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polycarbonate" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Polycarbonate" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Acrylic" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Acrylic" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Ballast" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="mola_auv_Ballast" material2="Jelly" static="0.5" dynamic="0.2"/>
+
+			<!-- lrauv: own parts + contacts with shared materials -->
+			<friction material1="lrauv_Foam" material2="lrauv_Foam" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Foam" material2="lrauv_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Foam" material2="lrauv_Aluminium" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Foam" material2="lrauv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_InternalFoam" material2="lrauv_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_InternalFoam" material2="lrauv_Aluminium" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_InternalFoam" material2="lrauv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Aluminium" material2="lrauv_Aluminium" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Aluminium" material2="lrauv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Ballast" material2="lrauv_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Foam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Foam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_InternalFoam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_InternalFoam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Aluminium" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Aluminium" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Ballast" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="lrauv_Ballast" material2="Jelly" static="0.5" dynamic="0.2"/>
+
+			<!-- ricketts: own parts + contacts with shared materials -->
+			<friction material1="ricketts_Foam" material2="ricketts_Foam" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="ricketts_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="ricketts_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="ricketts_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="ricketts_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="ricketts_InternalFoam" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="ricketts_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="ricketts_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="ricketts_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="ricketts_Polyethylene" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="ricketts_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="ricketts_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polycarbonate" material2="ricketts_Polycarbonate" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polycarbonate" material2="ricketts_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polycarbonate" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Acrylic" material2="ricketts_Acrylic" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Acrylic" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Ballast" material2="ricketts_Ballast" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Foam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_InternalFoam" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polyethylene" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polycarbonate" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Polycarbonate" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Acrylic" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Acrylic" material2="Jelly" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Ballast" material2="Neutral" static="0.5" dynamic="0.2"/>
+			<friction material1="ricketts_Ballast" material2="Jelly" static="0.5" dynamic="0.2"/>
+		</friction_table>
+	</materials>
+
+</scenario>

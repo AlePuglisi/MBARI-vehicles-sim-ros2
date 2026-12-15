@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		WORLD: tank
+		Approximate digital twin of the MBARI salt water test tank, with switchable side
+		lights (service /tank/lights) and a prototype docking station with apriltag markers.
+		Robot-free: the robot is added at launch time (ocean_sim/launch/ocean_sim.launch.py).
+	-->
+
+	<!--   Define environment state (water type, currents, atmosphere, ...)   -->
+	<environment>
+		<ned latitude="41.7777" longitude="3.0333"/>
+
+		<ocean>
+			<water density="1031.0" jerlov="0.15"/>
+
+			<waves height="0.0"/>
+
+			<particles enabled="true"/>
+
+			<current type="uniform">
+				<velocity xyz="10.0 10.0 0.0"/>
+			</current>
+			<current type="jet">
+				<center xyz="0.0 0.0 3.0"/>
+				<outlet radius="100.0"/>
+				<velocity xyz="0.0 2.0 0.0"/>
+			</current>
+		</ocean>
+
+		<atmosphere>
+			<sun azimuth="20.0" elevation="50.0"/>
+		</atmosphere>
+	</environment>
+
+	<!--   Shared materials table + base looks (exactly once per simulation)   -->
+	<include file="$(find ocean_sim)/scenarios/common/materials.scn"/>
+	<include file="$(find ocean_sim)/scenarios/common/looks.scn"/>
+
+	<!--   Objects (obstacles, map features, world lights)   -->
+	<include file="$(find ocean_sim)/scenarios/objects/test_tank.scn"/>
+	<include file="$(find ocean_sim)/scenarios/objects/test_tank_lights.scn"/>
+	<include file="$(find ocean_sim)/scenarios/objects/docking_station.scn"/>
+
+</scenario>
