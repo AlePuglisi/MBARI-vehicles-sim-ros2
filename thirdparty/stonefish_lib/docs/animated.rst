@@ -177,7 +177,7 @@ The same can be achieved through the following code:
 Arbitrary meshes
 ================
 
-The animated body can also have an arbitrary geometry ``type="model"``, loaded from a geometry file. Its geometry can be specified separately for the computation of physics ``<physical> .. </physical>`` and the rendering ``<visual> ... </visual>``. The physics mesh should be optimised to improve collision performance.  If only physics geometry is specified, it is also used for rendering. Moreover, the physics mesh is used when simulating operation of :ref:`link sensors <link-sensors>` and the graphics mesh is used for the :ref:`vision sensors <vision-sensors>`. For more details on preparing mesh data check :ref:`preparing-geometry`.
+The animated body can also have an arbitrary geometry ``type="model"``, loaded from a geometry file. Its geometry can be specified separately for the computation of physics ``<physical> .. </physical>`` and the rendering ``<visual> ... </visual>``. The physics mesh should be optimised to improve collision performance.  If only physics geometry is specified, it is also used for rendering. Several meshes with different looks can be rendered for one body (see :ref:`multiple visuals <multiple-visuals>`). Moreover, the physics mesh is used when simulating operation of :ref:`link sensors <link-sensors>` and the graphics mesh is used for the :ref:`vision sensors <vision-sensors>`. For more details on preparing mesh data check :ref:`preparing-geometry`.
 
 Instantiation of an animated body based on mesh data can be done with the following XML syntax:
 

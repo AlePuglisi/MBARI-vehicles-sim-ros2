@@ -134,6 +134,16 @@ namespace sf
          */
         void SetDrawingMode(DrawingMode m);
 
+        //! A method returning the current drawing mode.
+        DrawingMode GetDrawingMode() const;
+
+        //! A method to discard the fragments of transparent objects above the water surface, in the underwater drawing mode.
+        /*!
+         Above water the parts of transparent objects above the surface are drawn in a later pass; under water they are hidden by the surface.
+         \param enabled a flag to enable the clipping
+         */
+        void SetClipAboveWater(bool enabled);
+
         //! A method to set the heating of surfaces by the sun and sky in the temperature drawing mode.
         /*!
          \param factor a factor scaling the heating (1 = in air, 0 = under water, where objects are at the temperature of their looks)
@@ -276,10 +286,11 @@ namespace sf
          \param shininess the shininess factor
          \param reflectivity the amount of reflection
          \param albedoTexturePath a path to the texture file specifying albedo color
+         \param alpha the opacity of the surface (1 = opaque, 0 = fully transparent)
          \return the actual name of the created look
          */
         std::string CreateSimpleLook(std::string_view name, glm::vec3 rgbColor, GLfloat specular, GLfloat shininess, 
-            GLfloat reflectivity = 0.f, std::string_view albedoTexturePath = "");
+            GLfloat reflectivity = 0.f, std::string_view albedoTexturePath = "", GLfloat alpha = 1.f);
         
         //! A method to create a new physical look.
         /*!
@@ -292,11 +303,12 @@ namespace sf
          \param normalMapPath a path to the texture file specifying surface normal (bump mapping)
          \param temperatureMapPath a path to the texture file specifying surface temperature
          \param temperatureRange a pair of values specifying the temperature range represented by the thermal map
+         \param alpha the opacity of the surface (1 = opaque, 0 = fully transparent)
          \return the actual name of the created look
          */
         std::string CreatePhysicalLook(std::string_view name, glm::vec3 rgbColor, GLfloat roughness, GLfloat metalness = 0.f, 
             GLfloat reflectivity = 0.f, std::string_view albedoTexturePath = "", std::string_view normalMapPath = "", 
-            std::string_view temperatureMapPath = "", glm::vec2 temperatureRange = glm::vec2(20.f));
+            std::string_view temperatureMapPath = "", glm::vec2 temperatureRange = glm::vec2(20.f), GLfloat alpha = 1.f);
         
         //! A method to use a look.
         /*!
@@ -547,6 +559,7 @@ namespace sf
         //Modes
         DrawingMode mode_;
         GLfloat solarHeating_;
+        bool clipAboveWater_;
         GLfloat maxAnisotropy_;
         
         //Data

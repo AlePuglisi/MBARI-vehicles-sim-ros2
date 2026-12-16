@@ -33,6 +33,8 @@ uniform float FC;
 uniform vec4 color;
 uniform float reflectivity;
 uniform bool causticsEnabled;
+uniform float opacity; //1 = opaque, < 1 = transparent (drawn in a separate pass with premultiplied-alpha blending)
+uniform bool clipAboveWater; //Discard the parts above the surface (in the transparent pass: drawn later when the camera is above water, hidden by the surface otherwise)
 
 #inject "lightingDef.glsl"
 
@@ -83,6 +85,10 @@ void main()
 	//Diffuse color
 	vec4 albedo = vec4(color.rgb, 1.0);
 	
+	//Transparency: the diffuse reflection is scaled by the opacity, the specular reflection is kept (as on glass or a gelatinous body)
+	albedo.rgb *= opacity;
+	if(opacity < 1.0 && !gl_FrontFacing) N = -N; //Back faces of transparent objects are lit on the side facing the camera
+
 	//Caustics (evaluated in uniform control flow because it uses derivatives)
 	float caustics = Caustics(P, depth, S);
 
@@ -123,21 +129,22 @@ void main()
 		fragColor.rgb += Ld.rgb * BeerLambert(dw + Ld.a);
 	}
 
-	//2. In-scattering from Sun/Sky
+	//2. In-scattering from Sun/Sky (kept apart from the light reflected by the surface)
+	vec3 inScattering = vec3(0.0);
     vec3 R = RefractToWater(-sunDirection, waterSurfaceN);
     if(R.z > 0.0 && sunDirection.z < 0.0)
     {
 	    vec3 skyIlluminance;
 	    vec3 sunIlluminance = GetSunAndSkyIlluminance(posSky - center, waterSurfaceN, sunDirection, skyIlluminance);
 	    vec3 L = sunIlluminance/whitePoint;
-	    fragColor.rgb += InScatteringSun(L, R, -V, max(eyePos.z, 0.0), dw);
+	    inScattering += InScatteringSun(L, R, -V, max(eyePos.z, 0.0), dw);
     }
 
 	//3. In-scattering from point lights
 	for(int i=0; i<numPointLights; ++i)
 	{
 		if(pointLights[i].position.z > 0.0)
-			fragColor.rgb += InScatteringPointLight(pointLights[i].position, 
+			inScattering += InScatteringPointLight(pointLights[i].position, 
 												pointLights[i].color,
 												eyePos, -V, P, d, dw);
 	}
@@ -146,7 +153,7 @@ void main()
 	for(int i=0; i<numSpotLights; ++i)
 	{
 		if(spotLights[i].position.z > 0.0)
-			fragColor.rgb += InScatteringSpotLight(spotLights[i].position,
+			inScattering += InScatteringSpotLight(spotLights[i].position,
 											   spotLights[i].direction,
 											   spotLights[i].cone,
 											   spotLights[i].frustumNear,
@@ -154,9 +161,12 @@ void main()
 											   eyePos, -V, P, d, dw);
 	}
 
-	//5. Transparency
-	fragColor.rgb *= albedo.a;
-	fragColor.a = 1.0;
+	//5. Transparency (premultiplied alpha): the in-scattering between the camera and the surface is weighted by the opacity,
+	//the rest of it is already in the scene behind, which is attenuated by (1 - opacity) when blending
+	fragColor.rgb = (fragColor.rgb + inScattering * opacity) * albedo.a;
+	fragColor.a = opacity;
+	if(clipAboveWater && depth < 0.0)
+		discard;
 
     //Normal
 	fragNormal = vec4(normalize(eyeSpaceNormal) * 0.5 + 0.5, reflectivity);

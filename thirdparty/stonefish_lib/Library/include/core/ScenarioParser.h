@@ -155,6 +155,17 @@ namespace sf
          */
         bool ParseSemanticClass(XMLElement* element, unsigned short& classId);
 
+        //! A method used to parse the extra visual parts of a body (the <visual> elements after the first one).
+        /*!
+         Each part has a <mesh>, an optional <origin> (relative to the body frame, like the first visual) and an optional <look>.
+         \param element a pointer to the XML node of the body
+         \param ent a pointer to the entity receiving the parts
+         \param T a transform from the body frame to the frame in which the main visual of the entity is drawn
+         \param defaultLook the look used by parts without their own <look>
+         \return success
+         */
+        bool ParseVisualParts(XMLElement* element, Entity* ent, const Transform& T, const std::string& defaultLook);
+
         //! A method used to parse the confusion table of semantic classes (<confusion_table> in <semantic_classes>).
         /*!
          \param element a pointer to the XML node

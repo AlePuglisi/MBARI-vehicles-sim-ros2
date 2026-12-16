@@ -256,6 +256,32 @@ The dynamic bodies can be created based on arbitrary geometry, loaded from mesh 
 
 The ``<origin>`` tag is used to apply local transformation to the geometry, i.e., transformation in the frame defined by the 3D software used to save the geometry. Optionally, if the user wants to create a shell body instead of a solid body, a line ``<thickness value="#.#"/>`` has to be defined between the ``<physical>`` tags. 
 
+.. _multiple-visuals:
+
+The graphics geometry can be split into several meshes, each with its own look, e.g. to give an animal a transparent bell and opaque organs or tentacles (see :ref:`transparency <looks>`). All ``<visual>`` elements after the first one define extra visual parts, each with a ``<mesh>``, an optional ``<origin>`` (in the body frame, like the first one, identity when omitted) and an optional ``<look>``. A visual without its own look uses the look of the body; a ``<look>`` inside the first visual replaces the look of the body for that mesh. Visual parts are only rendered: the physics uses the ``<physical>`` geometry. They share the motion, the semantic class and the instance of the body, while segmentation cameras give each of them its own id, like the parts of a compound body. Multiple visuals can be defined for model-type dynamic bodies, parts of compound bodies, robot links, static bodies and animated bodies.
+
+.. code-block:: xml
+
+    <dynamic name="Jelly" type="model" physics="submerged" buoyant="true">
+        <physical>
+            <mesh filename="jelly_phy.obj" scale="1.0"/>
+            <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+        </physical>
+        <visual>
+            <mesh filename="jelly_bell.obj" scale="1.0"/>
+            <origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
+        </visual>
+        <visual>
+            <mesh filename="jelly_tentacles.obj" scale="1.0"/>
+            <look name="Tentacles"/>
+        </visual>
+        <material name="Neutral"/>
+        <look name="TransparentBell"/>
+        <world_transform xyz="0.0 0.0 5.0" rpy="0.0 0.0 0.0"/>
+    </dynamic>
+
+In C++, visual parts are added with ``sf::Entity::AddVisualPart(meshFilename, scale, T, look)``, where ``T`` places the mesh in the frame in which the main visual of the entity is drawn (for a ``sf::Polyhedron`` this is the frame of its graphics origin).
+
 .. code-block:: cpp
 
     #include <Stonefish/entities/solids/Polyhedron.h>

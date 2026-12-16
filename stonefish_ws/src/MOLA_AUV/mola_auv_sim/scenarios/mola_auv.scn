@@ -13,6 +13,8 @@
 
 	<looks>
 		<look name="MOLA_propeller" rgb="0.898 0.769 0.145" roughness="0.3" metalness="0.0"/>
+		<!-- Clear acrylic camera dome: almost no diffuse reflection (alpha = opacity), glossy highlights -->
+		<look name="MOLA_dome" rgb="0.92 0.95 1.0" roughness="0.05" metalness="0.0" alpha="0.08"/>
 		<look name="MOLA_base" gray="1.0" roughness="0.5" texture="$(find mola_auv_sim)/model/texture/base.png"/>
 		<look name="MOLA_lightR" gray="1.0" roughness="0.9" texture="$(find mola_auv_sim)/model/texture/lightR.png"/>
 		<look name="MOLA_lightL" gray="1.0" roughness="0.9" texture="$(find mola_auv_sim)/model/texture/lightL.png"/>
@@ -63,7 +65,7 @@
 					<origin rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 				</physical>
 				<material name="mola_auv_Acrylic"/>
-				<look name="transparent"/>
+				<look name="MOLA_dome"/>
 				<compound_transform rpy="0.0 0.0 0.0" xyz="0.0 0.0 0.0"/>
 			</external_part>
 

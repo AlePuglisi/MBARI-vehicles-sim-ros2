@@ -219,6 +219,7 @@ std::vector<Renderable> Obstacle::Render()
             item.lookId = lookId_;
             item.model = glMatrixFromTransform(GetTransform());
             items.push_back(item);
+            AppendVisualParts(item, items);
         }
         else if(dm_ == DisplayMode::PHYSICAL && phyObjectId_ >= 0)
         {

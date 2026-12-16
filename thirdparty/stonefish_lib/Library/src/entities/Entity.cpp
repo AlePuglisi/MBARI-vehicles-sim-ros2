@@ -26,7 +26,9 @@
 #include "entities/Entity.h"
 
 #include "core/SimulationApp.h"
+#include "core/GraphicalSimulationApp.h"
 #include "core/SimulationManager.h"
+#include "graphics/OpenGLPipeline.h"
 #include "graphics/OpenGLContent.h"
 
 namespace sf
@@ -74,6 +76,44 @@ void Entity::SetInstanceKey(unsigned int key)
 unsigned int Entity::GetInstanceKey() const
 {
     return instanceKey_;
+}
+
+bool Entity::AddVisualPart(std::string_view meshFilename, Scalar scale, const Transform& T, std::string_view look)
+{
+    if(!SimulationApp::GetApp()->HasGraphics())
+        return false;
+
+    std::unique_ptr<Mesh> mesh = OpenGLContent::LoadMesh(meshFilename, (GLfloat)scale, false);
+    if(mesh == nullptr || mesh->GetNumOfVertices() == 0)
+    {
+        cError("Visual part '%s' of '%s' could not be loaded!", std::string(meshFilename).c_str(), name_.c_str());
+        return false;
+    }
+    OpenGLContent::TransformMesh(mesh.get(), T);
+
+    OpenGLContent* content = static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent();
+    int objectId = (int)content->BuildObject(mesh.get());
+    int lookId = content->GetLookId(look);
+    if(lookId < 0)
+        cWarning("Look '%s' of a visual part of '%s' not found!", std::string(look).c_str(), name_.c_str());
+    visualParts_.push_back(std::make_pair(objectId, lookId));
+    return true;
+}
+
+size_t Entity::GetVisualPartsCount() const
+{
+    return visualParts_.size();
+}
+
+void Entity::AppendVisualParts(const Renderable& main, std::vector<Renderable>& items) const
+{
+    for(const auto& [objectId, lookId] : visualParts_)
+    {
+        Renderable item = main;
+        item.objectId = objectId;
+        item.lookId = lookId;
+        items.push_back(item);
+    }
 }
 
 unsigned int Entity::HashName(std::string_view name)

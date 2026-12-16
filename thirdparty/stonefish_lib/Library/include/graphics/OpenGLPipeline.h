@@ -75,7 +75,19 @@ namespace sf
         void AddToSelectedDrawingQueue(const std::vector<Renderable>& r);
 		
         //! A method that draws all normal objects.
-        void DrawObjects();
+        /*!
+         In the shadow drawing mode, objects with looks more transparent than 0.5 are skipped (they cast no shadows).
+         \param opaqueOnly a flag to skip the objects with transparent looks (alpha < 1), drawn later by DrawTransparentObjects
+         */
+        void DrawObjects(bool opaqueOnly = false);
+
+        //! A method that draws the objects with transparent looks (alpha < 1), on top of the rendered scene.
+        /*!
+         Objects are sorted from the farthest and drawn without writing depth, back faces first, with premultiplied-alpha blending.
+         Uses the current drawing mode of the content (FULL or UNDERWATER).
+         \param camera a pointer to the camera being rendered
+         */
+        void DrawTransparentObjects(OpenGLCamera* camera);
 		
 		//! A method that draws all lights.
 		void DrawLights();

@@ -208,12 +208,19 @@ void OpenGLPipeline::DrawDisplay()
     glBlitFramebuffer(0, 0, rSettings_.windowW, rSettings_.windowH, 0, 0, rSettings_.windowW, rSettings_.windowH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
-void OpenGLPipeline::DrawObjects()
+void OpenGLPipeline::DrawObjects(bool opaqueOnly)
 {
+    bool shadow = content_->GetDrawingMode() == DrawingMode::SHADOW;
     for(size_t i=0; i<drawingQueueCopy_.size(); ++i)
     {
 		if (drawingQueueCopy_[i].type == RenderableType::SOLID)
         {
+            if(drawingQueueCopy_[i].lookId >= 0)
+            {
+                GLfloat alpha = content_->GetLook(drawingQueueCopy_[i].lookId).alpha;
+                if((opaqueOnly && alpha < 1.f) || (shadow && alpha < 0.5f))
+                    continue;
+            }
 			content_->DrawObject(drawingQueueCopy_[i].objectId, drawingQueueCopy_[i].lookId, drawingQueueCopy_[i].model);
         }
         else if(drawingQueueCopy_[i].type == RenderableType::CABLE)
@@ -222,6 +229,49 @@ void OpenGLPipeline::DrawObjects()
             content_->DrawCable(drawingQueueCopy_[i].objectId, drawingQueueCopy_[i].model[0][0], *nodes, drawingQueueCopy_[i].lookId);
         }
     }
+}
+
+void OpenGLPipeline::DrawTransparentObjects(OpenGLCamera* camera)
+{
+    //Collect transparent objects and sort them from the farthest (by the center of their bounding box)
+    glm::vec3 eye = camera->GetEyePosition();
+    std::vector<std::pair<GLfloat, size_t>> order;
+    for(size_t i=0; i<drawingQueueCopy_.size(); ++i)
+    {
+        const Renderable& r = drawingQueueCopy_[i];
+        if(r.type != RenderableType::SOLID || r.objectId < 0 || r.lookId < 0 
+            || content_->GetLook(r.lookId).alpha >= 1.f)
+            continue;
+        glm::vec3 c = glm::vec3(r.model * glm::vec4(content_->GetObject(r.objectId).center, 1.f));
+        glm::vec3 d = c - eye;
+        order.push_back(std::make_pair(glm::dot(d, d), i));
+    }
+    if(order.empty())
+        return;
+    std::sort(order.begin(), order.end(), [](const std::pair<GLfloat, size_t>& a, const std::pair<GLfloat, size_t>& b) { return a.first > b.first; });
+
+    //Blend on the color buffer only (normals, used by postprocessing, keep the opaque scene)
+    OpenGLState::BindFramebuffer(camera->GetRenderFbo());
+    camera->SetRenderBuffers(0, false, false);
+    camera->SetViewport();
+    OpenGLState::EnableDepthTest();
+    OpenGLState::EnableCullFace();
+    OpenGLState::EnableBlend();
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); //Shaders output premultiplied color
+    glDepthMask(GL_FALSE);
+    
+    for(const auto& o : order)
+    {
+        const Renderable& r = drawingQueueCopy_[o.second];
+        glCullFace(GL_FRONT); //Far side first
+        content_->DrawObject(r.objectId, r.lookId, r.model);
+        glCullFace(GL_BACK); //Near side
+        content_->DrawObject(r.objectId, r.lookId, r.model);
+    }
+    
+    glDepthMask(GL_TRUE);
+    OpenGLState::DisableBlend();
+    camera->SetRenderBuffers(0, true, false);
 }
 
 void OpenGLPipeline::DrawLights()
@@ -626,9 +676,9 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                 //Draw scene
                 if(renderMode == 0) //NO OCEAN
                 {
-                    //Render all objects
+                    //Render all opaque objects
                     content_->SetDrawingMode(DrawingMode::FULL);
-                    DrawObjects();
+                    DrawObjects(true);
                     DrawLights();
 
                     //Ambient occlusion
@@ -637,6 +687,10 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                     
                     //Render sky (at the end to take profit of early bailing)
                     atm->GetOpenGlAtmosphere()->DrawSkyAndSun(camera);
+
+                    //Transparent objects blended on top
+                    content_->SetDrawingMode(DrawingMode::FULL);
+                    DrawTransparentObjects(camera);
                 }
                 else if(renderMode == 1) //OCEAN
                 {
@@ -652,7 +706,7 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                     if(ocean->GetDepth(eye) > 0.0) //Underwater
                     {  
                         content_->SetDrawingMode(DrawingMode::UNDERWATER);
-                        DrawObjects();
+                        DrawObjects(true);
                         glOcean->DrawBackground(camera);
                         glOcean->DrawBacksurface(camera);
                         //camera->GenerateBloom();
@@ -669,7 +723,7 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                             glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
                             glCullFace(GL_FRONT);
                             content_->SetDrawingMode(DrawingMode::FLAT);
-                            DrawObjects();
+                            DrawObjects(true);
                             glCullFace(GL_BACK);
                             glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
                             camera->GenerateLinearDepth(false);
@@ -686,14 +740,27 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                         glOcean->DrawSources(camera);
                         glOcean->DrawParticles(camera);
                         glDepthMask(GL_TRUE);
+
+                        //Transparent objects blended on top (seen through: everything behind them, including sources and particles);
+                        //their parts above the surface are clipped, being hidden by the surface like those of opaque objects
+                        content_->SetDrawingMode(DrawingMode::UNDERWATER);
+                        content_->SetClipAboveWater(true);
+                        DrawTransparentObjects(camera);
+                        content_->SetClipAboveWater(false);
                         
                     }
                     else //Above water
                     {
                         content_->SetDrawingMode(DrawingMode::UNDERWATER);
-                        DrawObjects();
+                        DrawObjects(true);
                         DrawLights();
                         glOcean->DrawBackground(camera);
+
+                        //Underwater parts of transparent objects (the parts above the surface are drawn after it)
+                        content_->SetDrawingMode(DrawingMode::UNDERWATER);
+                        content_->SetClipAboveWater(true);
+                        DrawTransparentObjects(camera);
+                        content_->SetClipAboveWater(false);
 
                         //Draw surface to back buffer
                         camera->SetRenderBuffers(1, false, true); //Clearing color buffer
@@ -713,7 +780,7 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                         //(depth testing will secure drawing only what is above water)
                         camera->SetRenderBuffers(0, true, false); //Color + Normal
                         content_->SetDrawingMode(DrawingMode::FULL);
-                        DrawObjects();
+                        DrawObjects(true);
                         DrawLights();
                     
                         //Render sky (left for the end to only fill empty spaces)
@@ -731,7 +798,7 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                             glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
                             glCullFace(GL_FRONT);
                             content_->SetDrawingMode(DrawingMode::FLAT);
-                            DrawObjects();
+                            DrawObjects(true);
                             glCullFace(GL_BACK);
                             glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
                             camera->GenerateLinearDepth(false);
@@ -739,6 +806,10 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                             //Draw screen-space reflections
                             camera->DrawSSR();
                         }
+
+                        //Parts of transparent objects above the surface (the surface depth hides the rest)
+                        content_->SetDrawingMode(DrawingMode::FULL);
+                        DrawTransparentObjects(camera);
                     }
                 }
 

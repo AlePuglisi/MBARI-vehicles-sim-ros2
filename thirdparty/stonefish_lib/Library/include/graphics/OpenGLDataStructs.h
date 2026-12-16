@@ -339,6 +339,7 @@ namespace sf
         GLuint vboIndex;
         GLsizei faceCount;
         bool texturable;
+        glm::vec3 center; //Center of the bounding box of the mesh (for sorting of transparent objects)
     };
 
     //! A structure representing a cable.
@@ -501,12 +502,14 @@ namespace sf
         GLuint normalMap;
         GLuint temperatureMap;
         glm::vec2 temperatureRange;
+        GLfloat alpha; //Opacity of the surface (1 = opaque, 0 = fully transparent)
 
         Look()
         {
             name = "";
             type = LookType::SIMPLE;
             reflectivity = 0.f;
+            alpha = 1.f;
             albedoTexture = 0;
             normalMap = 0;
             temperatureMap = 0;

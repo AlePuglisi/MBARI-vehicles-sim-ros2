@@ -586,11 +586,13 @@ namespace sf
          \param normalTexturePath a path to a texture specifying surface normal (bump mapping)
          \param temperatureTexturePath a path to a texture specifying temperature distribution
          \param temperatureRange a range of temperatures represented by the texture values
+         \param alpha the opacity of the surface (1 = opaque, 0 = fully transparent); transparent surfaces keep their specular reflections
          \return the actual name of the created look
          */
         std::string CreateLook(std::string_view name, Color color, float roughness, float metalness = 0.f, float reflectivity = 0.f, 
                                std::string_view albedoTexturePath = "", std::string_view normalTexturePath = "", 
-                               std::string_view temperatureTexturePath = "", const std::pair<float, float>& temperatureRange = std::make_pair(20.f, 20.f));
+                               std::string_view temperatureTexturePath = "", const std::pair<float, float>& temperatureRange = std::make_pair(20.f, 20.f),
+                               float alpha = 1.f);
         
     protected:
         static void SolveICTickCallback(btDynamicsWorld* world, Scalar timeStep);

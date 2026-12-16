@@ -28,6 +28,8 @@ The changelog of the library code is presented below. **Breaking changes** were 
 - Hydrothermal plumes are seen by thermal cameras (warm water mixed with the ambient water) and labelled by segmentation cameras (an id per source) and semantic cameras (``<semantic>`` in ``<smoke_source>``, opacity-weighted confidences)
 - Implemented an idealised underwater thermal imaging (objects at the temperature of their looks, transparent water at its own temperature, no solar heating under water, ``OpenGLContent::SetSolarHeating``) instead of an image filled with the water temperature
 - Suspended particles are carried by a divergence-free turbulent velocity field (kinematic simulation, ``<particles turbulence="..."/>``, ``Ocean::SetParticleTurbulence``) instead of a static noise field that gathered them in lines; they settle slowly, have a power-law size distribution, irregular tumbling shapes and a minimum size of 1.5 pixels
+- Implemented transparent looks (``<look ... alpha="0.3"/>``, ``alpha`` argument of ``CreateLook``): blended after the opaque scene, sorted from the farthest, two-sided, with specular highlights kept and correct underwater in-scattering; surfaces with alpha below 0.5 cast no shadows
+- Added multiple visual meshes per body, each with its own look (all ``<visual>`` elements after the first one, ``<look>`` inside ``<visual>``, ``Entity::AddVisualPart``), for model-type static, animated and dynamic bodies, compound parts and robot links
 - Significantly improved the speed of loading OBJ files
 - Replaced OpenMP parallelization with a proper implementation of a thread pool
 - Added support for glueing dynamic bodies to robot links

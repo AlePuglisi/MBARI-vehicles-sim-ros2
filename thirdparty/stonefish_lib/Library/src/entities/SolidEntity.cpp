@@ -249,6 +249,7 @@ std::vector<Renderable> SolidEntity::Render()
             item1.vel = glVectorFromVector(GetLinearVelocity());
             item1.avel = glVectorFromVector(GetAngularVelocity());
             items.push_back(item1);
+            AppendVisualParts(item1, items);
         }
         else if(dm_ == DisplayMode::PHYSICAL && phyObjectId_ >= 0)
         {

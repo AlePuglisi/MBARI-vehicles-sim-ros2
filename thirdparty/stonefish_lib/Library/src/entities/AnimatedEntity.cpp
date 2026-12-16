@@ -308,6 +308,8 @@ std::vector<Renderable> AnimatedEntity::Render()
             item.instanceKey = GetInstanceKey();
             item.lookId = dm_ == DisplayMode::GRAPHICAL ? lookId_ : -1;
             items.push_back(item);
+            if(dm_ == DisplayMode::GRAPHICAL)
+                AppendVisualParts(item, items);
         }
         
         std::vector<Renderable> trajectoryItems = traj_->Render();

@@ -120,6 +120,29 @@ namespace sf
 
         //! A static method computing a key from a name (FNV-1a hash).
         static unsigned int HashName(std::string_view name);
+
+        //! A method adding a visual part to the entity: a mesh with its own look, drawn together with the main visual.
+        /*!
+         Used to give parts of one body different looks (e.g. a transparent bell and opaque organs of an animal).
+         The part shares the transform, the semantic class and the instance key of the main visual,
+         while segmentation cameras label it with an id of its own, like the parts of a compound body.
+         \param meshFilename a path to the mesh file
+         \param scale a scale factor applied to the mesh
+         \param T a transform applied to the mesh, giving its pose in the frame in which the main visual is drawn
+         \param look the name of the look of the part
+         \return true if the part was added (false without graphics or if the mesh could not be loaded)
+         */
+        bool AddVisualPart(std::string_view meshFilename, Scalar scale, const Transform& T, std::string_view look);
+
+        //! A method returning the number of extra visual parts of the entity.
+        size_t GetVisualPartsCount() const;
+
+        //! A method appending the renderables of the extra visual parts, made from the renderable of the main visual.
+        /*!
+         \param main the renderable of the main visual
+         \param items a list of renderables to append to
+         */
+        void AppendVisualParts(const Renderable& main, std::vector<Renderable>& items) const;
         
         //! A method returning the type of the entity.
         virtual EntityType GetType() const = 0;
@@ -145,5 +168,6 @@ namespace sf
         std::string name_;
         unsigned short semanticClass_;
         unsigned int instanceKey_;
+        std::vector<std::pair<int, int>> visualParts_; //Extra visual parts (graphical object id, look id)
     };
 }

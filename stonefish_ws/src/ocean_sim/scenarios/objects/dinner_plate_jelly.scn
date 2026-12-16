@@ -8,7 +8,8 @@
 	-->
 
 	<looks>
-		<look name="dinner_plate_jelly" rgb="0.52 0.72 0.89" roughness="0.3"/>
+		<!-- Gelatinous body: alpha (opacity) from data/dinner_plate_jelly/visual.txt -->
+		<look name="dinner_plate_jelly" rgb="0.52 0.72 0.89" roughness="0.3" alpha="0.31"/>
 	</looks>
 
 	<static name="DinnerPlateJelly" type="model">

@@ -478,6 +478,7 @@ std::vector<Renderable> Compound::Render(size_t partId)
                 item1.vel = glVectorFromVector(GetLinearVelocity());
                 item1.avel = glVectorFromVector(GetAngularVelocity());
                 items.push_back(item1);
+                parts_.at(partId).solid->AppendVisualParts(item1, items);
             }
             else if(dm_ == DisplayMode::PHYSICAL)
             {

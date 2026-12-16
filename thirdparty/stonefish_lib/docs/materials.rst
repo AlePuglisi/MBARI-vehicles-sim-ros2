@@ -37,6 +37,8 @@ The same can be achieved using the following code:
     SetMaterialsInteraction("Steel", "Steel", sf::Scalar(0.4), sf::Scalar(0.1));
     SetMaterialsInteraction("Aluminium", "Steel", sf::Scalar(0.8), sf::Scalar(0.5));    
 
+.. _looks:
+
 Looks
 =====
 
@@ -52,6 +54,7 @@ Example of defining different looks, using the XML syntax, is presented below:
         <look name="Textured" gray="1.0" roughness="0.1" texture="tex.png"/>
         <look name="Bump" rgb="1.0 0.0 0.0" roughness="0.2" normal_map="normal.png"/>
         <look name="Human" rgb="1.0 0.8 0.7" roughness="0.8" temperature_map="skin.png" temperature_min="34.0" temperature_max="38.0"/>
+        <look name="Glass" rgb="0.92 0.95 1.0" roughness="0.05" alpha="0.08"/>
     </looks>
 
 The same can be achieved using the following code:
@@ -63,7 +66,20 @@ The same can be achieved using the following code:
     CreateLook("Textured", sf::Color::Gray(1.f), 0.1f, 0.f, 0.f, sf::GetDataPath() + "tex.png");
     CreateLook("Bump", sf::Color::RGB(1.f, 0.f, 0.f), 0.2f, 0.f, 0.f, "", sf::GetDataPath() + "normal.png");
     CreateLook("Human", sf::Color::RGB(1.f, 0.8f, 0.7f), 0.8f, 0.f, 0.f, "", "", sf::GetDataPath() + "skin.png", std::make_pair(34.f, 38.f));
+    CreateLook("Glass", sf::Color::RGB(0.92f, 0.95f, 1.f), 0.05f, 0.f, 0.f, "", "", "", std::make_pair(20.f, 20.f), 0.08f);
     
 .. note::
 
     Function ``std::string sf::GetDataPath()`` returns a path to the directory storing simulation data, specified during the construction of the ``sf::SimulationApp`` object. 
+
+Transparency
+------------
+
+A look can be made transparent or semi-transparent with the optional attribute ``alpha``, the opacity of the surface: 1.0 (default) is opaque and 0.0 fully transparent. It is meant for windows and domes of robots, gelatinous animals (jellyfish, salps, ctenophores) and other see-through parts. The opacity scales the diffuse reflection of the surface, while the specular highlights are kept at full strength, as on real glass or on the wet surface of a jellyfish. Because looks are assigned to bodies, parts of compound bodies, robot links and visual parts (see :ref:`multiple visuals <multiple-visuals>`), a single component of an object can be made transparent while the rest stays opaque.
+
+Transparent objects are rendered by the color cameras after the opaque scene (including the suspended particles and the smoke of fluid sources), sorted from the farthest, both sides of their surfaces (far side first) and blended with what is behind them. Under water, the scattering of light in the water between the camera and the surface is weighted by the opacity, so that the water behind a transparent object is attenuated correctly. The objects are not refracted. Other sensors treat transparent looks as follows:
+
+* depth cameras, sonars, thermal cameras, segmentation and semantic cameras see transparent objects as opaque (e.g. a jellyfish is labelled and has the temperature of its look);
+* surfaces with ``alpha`` below 0.5 cast no shadows, the other ones cast full shadows.
+
+Transparency is not applied to cables, and the alpha channel of textures is not used.

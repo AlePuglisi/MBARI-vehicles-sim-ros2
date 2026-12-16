@@ -26,7 +26,7 @@ in vec4 fragPos;
 in vec3 eyeSpaceNormal;
 in float logz;
 
-layout(location = 0) out vec3 fragColor;
+layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragNormal;
 
 uniform vec3 eyePos;
@@ -34,6 +34,7 @@ uniform vec3 viewDir;
 uniform float FC;
 uniform vec4 color;
 uniform float reflectivity;
+uniform float opacity; //1 = opaque, < 1 = transparent (drawn in a separate pass with premultiplied-alpha blending)
 uniform sampler2D texAlbedo;
 uniform sampler2D texNormal;
 uniform bool enableAlbedoTex;
@@ -73,28 +74,33 @@ void main()
 		N = normalize(TBN * N);	
 	}
 	
+	//Transparency: the diffuse reflection is scaled by the opacity, the specular reflection is kept (as on glass or a gelatinous body)
+	albedo.rgb *= opacity;
+	if(opacity < 1.0 && !gl_FrontFacing) N = -N; //Back faces of transparent objects are lit on the side facing the camera
+
 	//1. Direct lighting
 	//Ambient
 	vec3 center = vec3(0.0, 0.0, planetRadiusInUnits);
 	vec3 posSky = vec3(P.xy/atmLengthUnitInMeters, clamp(P.z/atmLengthUnitInMeters, -100000.0/atmLengthUnitInMeters, -0.5/atmLengthUnitInMeters));
 	vec3 skyIlluminance;
     vec3 sunIlluminance = GetSunAndSkyIlluminance(posSky - center, N, sunDirection, skyIlluminance);
-    fragColor = albedo.rgb * skyIlluminance;
+    fragColor.rgb = albedo.rgb * skyIlluminance;
 	
 	//Sun
-	fragColor += SunContribution(P, N, toEye, albedo.rgb, sunIlluminance);
+	fragColor.rgb += SunContribution(P, N, toEye, albedo.rgb, sunIlluminance);
 	
-	fragColor = fragColor/whitePoint; //Color correction and normalization
+	fragColor.rgb = fragColor.rgb/whitePoint; //Color correction and normalization
 	
 	//Point lights
 	for(int i=0; i<numPointLights; ++i)
-		fragColor += PointLightContribution(i, P, N, toEye, albedo.rgb).rgb;
+		fragColor.rgb += PointLightContribution(i, P, N, toEye, albedo.rgb).rgb;
 	//Spot lights
 	for(int i=0; i<numSpotLights; ++i)
-		fragColor += SpotLightContribution(i, P, N, toEye, albedo.rgb).rgb;
+		fragColor.rgb += SpotLightContribution(i, P, N, toEye, albedo.rgb).rgb;
 	
-	//2. Apply transparency
-	fragColor *= albedo.a;
+	//2. Apply transparency (premultiplied alpha)
+	fragColor.rgb *= albedo.a;
+	fragColor.a = opacity;
 
 	//Normal
 	fragNormal = vec4(normalize(eyeSpaceNormal) * 0.5 + 0.5, reflectivity);

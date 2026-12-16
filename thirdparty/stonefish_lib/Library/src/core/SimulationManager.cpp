@@ -1296,11 +1296,12 @@ bool SimulationManager::SetMaterialsInteraction(std::string_view firstMaterialNa
 }
 
 std::string SimulationManager::CreateLook(std::string_view name, Color color, float roughness, float metalness, float reflectivity, 
-    std::string_view albedoTexturePath, std::string_view normalTexturePath, std::string_view temperatureTexturePath, const std::pair<float, float>& temperatureRange)
+    std::string_view albedoTexturePath, std::string_view normalTexturePath, std::string_view temperatureTexturePath, const std::pair<float, float>& temperatureRange,
+    float alpha)
 {
     if(SimulationApp::GetApp()->HasGraphics())
         return static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->CreatePhysicalLook(name, color.rgb, roughness, metalness, reflectivity, 
-            albedoTexturePath, normalTexturePath, temperatureTexturePath, glm::vec2(temperatureRange.first, temperatureRange.second));
+            albedoTexturePath, normalTexturePath, temperatureTexturePath, glm::vec2(temperatureRange.first, temperatureRange.second), alpha);
     else
         return "";
 }

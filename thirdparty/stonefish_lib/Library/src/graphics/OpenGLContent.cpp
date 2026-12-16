@@ -71,6 +71,7 @@ OpenGLContent::OpenGLContent()
     viewportSize_ = glm::vec2(800.f,600.f);
     mode_ = DrawingMode::FULL;
     solarHeating_ = 1.f;
+    clipAboveWater_ = false;
     currentLookName_ = "";
     currentShaderMode_ = "plain";
 
@@ -396,6 +397,8 @@ OpenGLContent::OpenGLContent()
             shader->AddUniform("eyePos", ParameterType::VEC3);
             shader->AddUniform("viewDir", ParameterType::VEC3);
             shader->AddUniform("color", ParameterType::VEC4);
+            shader->AddUniform("opacity", ParameterType::FLOAT);
+            shader->AddUniform("clipAboveWater", ParameterType::BOOLEAN);
             shader->AddUniform("spotLightsDepthMap", ParameterType::INT);
             shader->AddUniform("spotLightsShadowMap", ParameterType::INT);
             shader->AddUniform("sunShadowMap", ParameterType::INT);
@@ -414,6 +417,8 @@ OpenGLContent::OpenGLContent()
             shader->SetUniform("transmittance_texture", TEX_ATM_TRANSMITTANCE);
             shader->SetUniform("scattering_texture", TEX_ATM_SCATTERING);
             shader->SetUniform("irradiance_texture", TEX_ATM_IRRADIANCE);
+            shader->SetUniform("opacity", 1.f);
+            shader->SetUniform("clipAboveWater", false);
             glUseProgram(0);
         }
 
@@ -644,6 +649,16 @@ void OpenGLContent::SetCurrentView(OpenGLView* v)
 void OpenGLContent::SetDrawingMode(DrawingMode m)
 {
     mode_ = m;
+}
+
+DrawingMode OpenGLContent::GetDrawingMode() const
+{
+    return mode_;
+}
+
+void OpenGLContent::SetClipAboveWater(bool enabled)
+{
+    clipAboveWater_ = enabled;
 }
 
 void OpenGLContent::SetSolarHeating(GLfloat factor)
@@ -1088,6 +1103,7 @@ void OpenGLContent::UseLook(const Look& look, bool texturable, const glm::mat4& 
             }
             break;
         }
+        shader->SetUniform("opacity", look.alpha); //Transparent looks are drawn in a separate pass, with blending
 
         if(texturable)
         {
@@ -1141,6 +1157,7 @@ void OpenGLContent::UseLook(const Look& look, bool texturable, const glm::mat4& 
 
     if(mode_ == DrawingMode::UNDERWATER)
     {
+        shader->SetUniform("clipAboveWater", clipAboveWater_);
         shader->SetUniform("cWater", ocean->GetOpenGlOcean()->GetLightAttenuation());
         shader->SetUniform("bWater", ocean->GetOpenGlOcean()->GetLightScattering());
         if(waves)
@@ -1221,6 +1238,7 @@ void OpenGLContent::UseCableLook(const Look& look, GLfloat radius)
             }
             break;
         }
+        shader->SetUniform("opacity", 1.f); //Cables are always drawn as opaque
 
         if(look.albedoTexture > 0)
         {
@@ -1268,6 +1286,7 @@ void OpenGLContent::UseCableLook(const Look& look, GLfloat radius)
 
     if(mode_ == DrawingMode::UNDERWATER)
     {
+        shader->SetUniform("clipAboveWater", false); //Cables are never drawn in the transparent pass
         shader->SetUniform("cWater", ocean->GetOpenGlOcean()->GetLightAttenuation());
         shader->SetUniform("bWater", ocean->GetOpenGlOcean()->GetLightScattering());
         if(waves)
@@ -1289,6 +1308,19 @@ unsigned int OpenGLContent::BuildObject(Mesh* mesh)
     glGenBuffers(1, &obj.vboIndex);
     obj.faceCount = (GLsizei)mesh->faces.size();
     obj.texturable = false;
+    obj.center = glm::vec3(0.f);
+    if(mesh->GetNumOfVertices() > 0)
+    {
+        glm::vec3 lo = mesh->GetVertexPos(0);
+        glm::vec3 hi = lo;
+        for(size_t i=1; i<mesh->GetNumOfVertices(); ++i)
+        {
+            glm::vec3 v = mesh->GetVertexPos(i);
+            lo = glm::min(lo, v);
+            hi = glm::max(hi, v);
+        }
+        obj.center = (lo + hi) * 0.5f;
+    }
     
     OpenGLState::BindVertexArray(obj.vao);	
     glEnableVertexAttribArray(0); //Position
@@ -1343,13 +1375,14 @@ size_t OpenGLContent::BuildCable(size_t numNodes)
 }
 
 std::string OpenGLContent::CreateSimpleLook(std::string_view name, glm::vec3 rgbColor, GLfloat specular, GLfloat shininess, 
-                                            GLfloat reflectivity, std::string_view albedoTexturePath)
+                                            GLfloat reflectivity, std::string_view albedoTexturePath, GLfloat alpha)
 {
     Look look;
     look.name = lookNameManager_.AddName(name);
     look.type = LookType::SIMPLE;
     look.color.rgb = rgbColor;
     look.reflectivity = reflectivity;
+    look.alpha = std::min(std::max(alpha, 0.f), 1.f);
     look.params.push_back(specular);
     look.params.push_back(shininess);
     if(albedoTexturePath != "") look.albedoTexture = LoadTexture(albedoTexturePath);
@@ -1359,13 +1392,14 @@ std::string OpenGLContent::CreateSimpleLook(std::string_view name, glm::vec3 rgb
 
 std::string OpenGLContent::CreatePhysicalLook(std::string_view name, glm::vec3 rgbColor, GLfloat roughness, GLfloat metalness, 
                                               GLfloat reflectivity, std::string_view albedoTexturePath, std::string_view normalMapPath, 
-                                              std::string_view temperatureMapPath, glm::vec2 temperatureRange)
+                                              std::string_view temperatureMapPath, glm::vec2 temperatureRange, GLfloat alpha)
 {
     Look look;
     look.name = lookNameManager_.AddName(name);
     look.type = LookType::PHYSICAL;
     look.color.rgb = rgbColor;
     look.reflectivity = reflectivity;
+    look.alpha = std::min(std::max(alpha, 0.f), 1.f);
     look.params.push_back(roughness);
     look.params.push_back(metalness);
     if(albedoTexturePath != "") look.albedoTexture = LoadTexture(albedoTexturePath, true, false, maxAnisotropy_);

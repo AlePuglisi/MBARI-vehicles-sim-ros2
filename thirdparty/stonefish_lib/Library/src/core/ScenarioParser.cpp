@@ -925,20 +925,27 @@ bool ScenarioParser::ParseLooks(XMLElement* element)
         if(look->QueryStringAttribute("normal_map", &normalMap) == XML_SUCCESS)
             normalMapStr = GetFullPath(std::string(normalMap));
         
+        float alpha = 1.f; //Opacity (optional)
+        if(look->QueryAttribute("alpha", &alpha) == XML_SUCCESS && (alpha < 0.f || alpha > 1.f))
+        {
+            log.Print(MessageType::WARNING, "Alpha of look '%s' outside of range [0,1], clamped!", lookName.c_str());
+            alpha = std::min(std::max(alpha, 0.f), 1.f);
+        }
+        
+        tempRange = std::make_pair(Scalar(20), Scalar(20)); //Default
         if(look->QueryAttribute("temperature", &tempRange.first) == XML_SUCCESS)
         {
             tempRange.second = tempRange.first;
-            sm_->CreateLook(lookName, color, roughness, metalness, reflectivity, textureStr, normalMapStr, "", tempRange);
         }
         else if(look->QueryStringAttribute("temperature_map", &tempMap) == XML_SUCCESS
                 && look->QueryAttribute("temperature_min", &tempRange.first) == XML_SUCCESS
                 && look->QueryAttribute("temperature_max", &tempRange.second) == XML_SUCCESS)
         {
             tempMapStr = GetFullPath(std::string(tempMap));
-            sm_->CreateLook(lookName, color, roughness, metalness, reflectivity, textureStr, normalMapStr, tempMapStr, tempRange);
         }
         else
-        sm_->CreateLook(lookName, color, roughness, metalness, reflectivity, textureStr, normalMapStr);
+            tempRange = std::make_pair(Scalar(20), Scalar(20));
+        sm_->CreateLook(lookName, color, roughness, metalness, reflectivity, textureStr, normalMapStr, tempMapStr, tempRange, alpha);
         look = look->NextSiblingElement("look");
     }
     
@@ -1272,6 +1279,43 @@ bool ScenarioParser::ParseSemanticClass(XMLElement* element, unsigned short& cla
     return true;
 }
 
+bool ScenarioParser::ParseVisualParts(XMLElement* element, Entity* ent, const Transform& T, const std::string& defaultLook)
+{
+    XMLElement* vis = element->FirstChildElement("visual");
+    if(vis == nullptr)
+        return true;
+    
+    unsigned int n = 1;
+    for(vis = vis->NextSiblingElement("visual"); vis != nullptr; vis = vis->NextSiblingElement("visual"))
+    {
+        ++n;
+        XMLElement* item;
+        const char* meshFile = nullptr;
+        Scalar scale(1);
+        Transform origin = I4();
+        if((item = vis->FirstChildElement("mesh")) == nullptr
+            || item->QueryStringAttribute("filename", &meshFile) != XML_SUCCESS)
+        {
+            log.Print(MessageType::ERROR, "Mesh of visual %u of '%s' not properly defined!", n, ent->GetName().c_str());
+            return false;
+        }
+        item->QueryAttribute("scale", &scale);
+        if((item = vis->FirstChildElement("origin")) != nullptr && !ParseTransform(item, origin))
+        {
+            log.Print(MessageType::ERROR, "Origin of visual %u of '%s' not properly defined!", n, ent->GetName().c_str());
+            return false;
+        }
+        std::string partLook = defaultLook;
+        const char* lookName = nullptr;
+        if((item = vis->FirstChildElement("look")) != nullptr && item->QueryStringAttribute("name", &lookName) == XML_SUCCESS)
+            partLook = std::string(lookName);
+        ent->AddVisualPart(GetFullPath(std::string(meshFile)), scale, T * origin, partLook);
+    }
+    if(n > 1)
+        log.Print(MessageType::INFO, "Body '%s' has %u visual parts.", ent->GetName().c_str(), n);
+    return true;
+}
+
 bool ScenarioParser::ParseStatic(XMLElement* element)
 {
     //---- Basic ----
@@ -1406,6 +1450,10 @@ bool ScenarioParser::ParseStatic(XMLElement* element)
             const char* graMesh = nullptr;
             Scalar graScale(1);
             Transform graOrigin;
+            std::string bodyLook(look);
+            XMLElement* visLook = item->FirstChildElement("look"); //Optional look of the first visual
+            if(visLook != nullptr)
+                visLook->QueryStringAttribute("name", &look);
             
             if((item = item->FirstChildElement("mesh")) == nullptr
                || item->QueryStringAttribute("filename", &graMesh) != XML_SUCCESS)
@@ -1420,6 +1468,8 @@ bool ScenarioParser::ParseStatic(XMLElement* element)
                 return false;
             }
             object = std::make_unique<Obstacle>(objectName, GetFullPath(std::string(graMesh)), graScale, graOrigin, GetFullPath(std::string(phyMesh)), phyScale, phyOrigin, convex, std::string(mat), std::string(look));
+            if(!ParseVisualParts(element, object.get(), I4(), bodyLook)) //Main visual drawn in the body frame
+                return false;
         }
         else
         {
@@ -1766,6 +1816,10 @@ bool ScenarioParser::ParseAnimated(XMLElement* element)
             const char* graMesh = nullptr;
             Scalar graScale;
             Transform graOrigin;
+            std::string bodyLook(look);
+            XMLElement* visLook = item->FirstChildElement("look"); //Optional look of the first visual
+            if(visLook != nullptr)
+                visLook->QueryStringAttribute("name", &look);
             
             if((item = item->FirstChildElement("mesh")) == nullptr
                || item->QueryStringAttribute("filename", &graMesh) != XML_SUCCESS)
@@ -1781,6 +1835,8 @@ bool ScenarioParser::ParseAnimated(XMLElement* element)
                 return false;
             }
             object = std::make_unique<AnimatedEntity>(objectName, std::move(tr), GetFullPath(std::string(graMesh)), graScale, graOrigin, GetFullPath(std::string(phyMesh)), phyScale, phyOrigin, std::string(mat), std::string(look), collides);
+            if(!ParseVisualParts(element, object.get(), I4(), bodyLook)) //Main visual drawn in the body frame
+                return false;
         }
         else
         {
@@ -2412,6 +2468,10 @@ std::unique_ptr<SolidEntity> ScenarioParser::ParseSolid(XMLElement* element, std
                 const char* graMesh = nullptr;
                 Scalar graScale(1);
                 Transform graOrigin;
+                std::string bodyLook(look);
+                XMLElement* visLook = item->FirstChildElement("look"); //Optional look of the first visual
+                if(visLook != nullptr)
+                    visLook->QueryStringAttribute("name", &look);
                 
                 if((item = item->FirstChildElement("mesh")) == nullptr
                 || item->QueryStringAttribute("filename", &graMesh) != XML_SUCCESS)
@@ -2426,6 +2486,8 @@ std::unique_ptr<SolidEntity> ScenarioParser::ParseSolid(XMLElement* element, std
                     return nullptr;
                 }          
                 solid = std::make_unique<Polyhedron>(solidName, phy, GetFullPath(std::string(graMesh)), graScale, graOrigin, GetFullPath(std::string(phyMesh)), phyScale, phyOrigin, std::string(mat), std::string(look), thickness);
+                if(!ParseVisualParts(element, solid.get(), graOrigin.inverse(), bodyLook)) //Main visual drawn in its origin frame
+                    return nullptr;
             }
             else
             {
