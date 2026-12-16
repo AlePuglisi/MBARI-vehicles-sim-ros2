@@ -430,6 +430,19 @@
 			<ros_publisher topic="/mola_auv/front_semantic"/>
 		</sensor>
 
+		<!--   Forward Looking Thermal Camera (same view as the front camera, 640x512 like an LWIR core).
+		       Publishes the temperature in degC (/mola_auv/front_thermal/image_raw, 32FC1) and a color-mapped image
+		       (image_color, display range 15-40 degC). Under water the imaging is idealised: the water is transparent
+		       and at its own temperature, objects have the temperature of their looks, plumes of vents are warm water. -->
+		<sensor name="thermal_camera" rate="10.0" type="thermal_camera">
+			<specs resolution_x="640" resolution_y="512" horizontal_fov="90.0" temperature_min="-5.0" temperature_max="150.0"/>
+			<noise temperature="0.05"/>
+			<display colormap="jet" temperature_min="15.0" temperature_max="40.0"/>
+			<origin xyz="0.45 0 0.0" rpy="1.57 0 1.57"/>
+			<link name="base_link"/>
+			<ros_publisher topic="/mola_auv/front_thermal"/>
+		</sensor>
+
 		<!--   Bottom Looking Stereo Camera -->
 		<sensor name="camera" rate="10.0" type="camera">
 			<specs resolution_x="1280" resolution_y="800" horizontal_fov="70.0"/>

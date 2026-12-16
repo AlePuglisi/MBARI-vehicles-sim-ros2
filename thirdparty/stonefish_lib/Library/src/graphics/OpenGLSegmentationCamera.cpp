@@ -33,6 +33,8 @@
 #include "graphics/OpenGLPipeline.h"
 #include "graphics/OpenGLContent.h"
 #include "entities/forcefields/Ocean.h"
+#include "graphics/OpenGLOcean.h"
+#include "graphics/OpenGLOceanSources.h"
 
 namespace sf
 {
@@ -40,6 +42,7 @@ namespace sf
 std::unique_ptr<GLSLShader> OpenGLSegmentationCamera::segmentationCameraOutputShader;
 std::unique_ptr<GLSLShader> OpenGLSegmentationCamera::segmentationVisualizeShader;
 std::unique_ptr<GLSLShader> OpenGLSegmentationCamera::flipShader;
+std::unique_ptr<GLSLShader> OpenGLSegmentationCamera::plumeResolveShader;
 
 OpenGLSegmentationCamera::OpenGLSegmentationCamera(glm::vec3 eyePosition, glm::vec3 direction, glm::vec3 cameraUp,
                           GLint originX, GLint originY, GLint width, GLint height,
@@ -67,9 +70,16 @@ OpenGLSegmentationCamera::OpenGLSegmentationCamera(glm::vec3 eyePosition, glm::v
                                             GL_R16UI, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL, FilteringMode::NEAREST, false);
     renderDepthTex_ = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, glm::uvec3(viewportWidth_, viewportHeight_, 0), 
                                                            GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT, NULL, FilteringMode::NEAREST, false);
+    //Coverage of the smoke plumes
+    renderPlumeTex_[0] = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, glm::uvec3(viewportWidth_, viewportHeight_, 0), 
+                                            GL_R16F, GL_RED, GL_FLOAT, NULL, FilteringMode::NEAREST, false);
+    renderPlumeTex_[1] = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, glm::uvec3(viewportWidth_, viewportHeight_, 0), 
+                                            GL_RG16UI, GL_RG_INTEGER, GL_UNSIGNED_SHORT, NULL, FilteringMode::NEAREST, false);
     std::vector<FBOTexture> fboTextures;
     fboTextures.push_back(FBOTexture(GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, renderSegTex_[0]));
     fboTextures.push_back(FBOTexture(GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, renderSegTex_[1]));
+    fboTextures.push_back(FBOTexture(GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, renderPlumeTex_[0]));
+    fboTextures.push_back(FBOTexture(GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, renderPlumeTex_[1]));
     fboTextures.push_back(FBOTexture(GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, renderDepthTex_));
     renderFBO_ = OpenGLContent::GenerateFramebuffer(fboTextures);
 
@@ -114,6 +124,7 @@ OpenGLSegmentationCamera::~OpenGLSegmentationCamera()
 {
     glDeleteTextures(1, &renderDepthTex_);
     glDeleteTextures(2, renderSegTex_);
+    glDeleteTextures(2, renderPlumeTex_);
     glDeleteTextures(1, &displaySegTex_);
     glDeleteFramebuffers(1, &renderFBO_);
     glDeleteFramebuffers(1, &displayFBO_);
@@ -282,6 +293,22 @@ void OpenGLSegmentationCamera::ComputeOutput(std::vector<Renderable>& objects, O
         glOcean->DrawParticlesId(this, (GLushort)(UINT16_MAX-1));
     }
 
+    //Smoke plumes replace the objects behind them where the smoke is dense
+    if(DrawPlumes(ocean))
+    {
+        glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        OpenGLState::DisableDepthTest();
+        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, renderPlumeTex_[0]);
+        OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D, renderPlumeTex_[1]);
+        plumeResolveShader->Use();
+        plumeResolveShader->SetUniform("texPlume", TEX_POSTPROCESS1);
+        plumeResolveShader->SetUniform("texPlumeId", TEX_POSTPROCESS2);
+        content->DrawSAQ();
+        OpenGLState::EnableDepthTest();
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
+        OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
+    }
+
     //Flip image
     glDrawBuffer(GL_COLOR_ATTACHMENT1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -304,6 +331,45 @@ void OpenGLSegmentationCamera::ComputeOutput(std::vector<Renderable>& objects, O
     OpenGLState::BindFramebuffer(0);
     OpenGLState::UseProgram(0);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
+}
+
+bool OpenGLSegmentationCamera::PlumeIds(const OpenGLOceanSource* source, size_t index, glm::uvec2& ids)
+{
+    //Ids of the sources counting down below the id of the particles
+    GLuint id = (GLuint)UINT16_MAX - 2u - (GLuint)index;
+    ids = glm::uvec2(id);
+    return true;
+}
+
+bool OpenGLSegmentationCamera::DrawPlumes(Ocean* ocean)
+{
+    //Clear the coverage of the plumes (read by the following passes, even if no plume is drawn)
+    GLenum buffers[4] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+    glDrawBuffers(4, buffers);
+    GLfloat zeroF[4] = {0.f, 0.f, 0.f, 0.f};
+    GLuint zeroU[4] = {0u, 0u, 0u, 0u};
+    glClearBufferfv(GL_COLOR, 2, zeroF);
+    glClearBufferuiv(GL_COLOR, 3, zeroU);
+
+    //Plumes are visible only under water (like in the colour cameras)
+    bool drawn = false;
+    if(ocean != nullptr && ocean->GetOpenGlOcean() != nullptr && ocean->GetDepth(eye_) > 0.f)
+    {
+        OpenGLOcean* glOcean = ocean->GetOpenGlOcean();
+        const auto& sources = glOcean->GetSources();
+        GLenum maskBuffers[4] = {GL_NONE, GL_NONE, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3};
+        glDrawBuffers(4, maskBuffers);
+        for(size_t i : glOcean->SortSources(eye_))
+        {
+            glm::uvec2 ids;
+            if(sources[i]->GetElementsCount() == 0 || !PlumeIds(sources[i].get(), i, ids))
+                continue;
+            sources[i]->DrawMask(this, ids);
+            drawn = true;
+        }
+    }
+    glDrawBuffer(GL_COLOR_ATTACHMENT0);
+    return drawn;
 }
 
 void OpenGLSegmentationCamera::DrawLDR(GLuint destinationFBO, bool updated)
@@ -359,6 +425,10 @@ void OpenGLSegmentationCamera::Init()
 
     flipShader = std::make_unique<GLSLShader>("uintVerticalFlip.frag");
     flipShader->AddUniform("texSource", ParameterType::INT);
+
+    plumeResolveShader = std::make_unique<GLSLShader>("plumeResolve.frag");
+    plumeResolveShader->AddUniform("texPlume", ParameterType::INT);
+    plumeResolveShader->AddUniform("texPlumeId", ParameterType::INT);
 }
 
 void OpenGLSegmentationCamera::Destroy()
@@ -366,6 +436,7 @@ void OpenGLSegmentationCamera::Destroy()
     segmentationCameraOutputShader.reset();
     segmentationVisualizeShader.reset();
     flipShader.reset();
+    plumeResolveShader.reset();
 }
 
 }

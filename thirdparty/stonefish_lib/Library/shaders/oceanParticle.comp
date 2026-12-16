@@ -1,138 +1,177 @@
+/*
+    This file is a part of Stonefish.
+
+    Stonefish is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Stonefish is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+/*
+    Motion of the suspended particles (marine snow).
+
+    The aggregates are nearly neutrally buoyant, so they are carried by the water:
+    1. The velocity of the water is the sum of the ocean currents (uniform, jets, pipes, thruster wakes)
+       and of a turbulent velocity field. The turbulence is a kinematic simulation: a sum of random Fourier modes
+       with a Kolmogorov spectrum (E(k) ~ k^-5/3), whose amplitudes are perpendicular to their wave vectors.
+       The field is therefore divergence-free: like real water, it moves the particles around without
+       gathering them into clusters or lines, and a uniform cloud of particles stays uniform.
+       Each mode evolves at the turnover rate of its eddies, and the pattern drifts with the mean current
+       (frozen turbulence hypothesis).
+    2. The aggregates sink slowly, at the rate measured for marine snow (Alldredge & Gotschalk, 1988):
+       w = 50 m/day * d[mm]^0.26.
+    3. The velocity of a particle relaxes to the velocity of the water with the response time of a sphere
+       in Stokes flow (added mass included), so that large aggregates react a little later to a thruster wake.
+       The relaxation is integrated exactly, which is stable for any time step.
+*/
+
 #version 430
 
-#define M_PI    3.141592654
-#define SQRT_2  1.414213562
+#define NUM_MODES           32
+#define SETTLING_COEFF      5.787e-4  // 50 m/day in m/s
+#define VISCOSITY           1.05e-6   // Kinematic viscosity of sea water [m^2/s]
+#define MAX_RESPONSE_TIME   0.5       // [s]
 
 layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
 
 uniform float dt;
+uniform float time;          // Simulation time [s]
 uniform uint numParticles;
+uniform uint frame;          // Number of the update (random numbers)
 uniform vec3 eyePos;
-uniform float R;
-uniform sampler3D texNoise;
-uniform float invNoiseSize;
+uniform float R;             // Radius of the particle system [m]
+uniform float turbulence;    // RMS turbulent velocity (per component) [m/s]
+uniform vec4 modeK[NUM_MODES]; // xyz = wave vector [rad/m], w = eddy turnover frequency per unit velocity [rad/m]
+uniform vec4 modeA[NUM_MODES]; // xyz = amplitude of the cosine term (perpendicular to k), w = phase [rad]
+uniform vec4 modeB[NUM_MODES]; // xyz = amplitude of the sine term (perpendicular to k)
 
 layout(std140) buffer Positions
 {
-    vec4 posSize[];
+    vec4 posSize[]; // xyz = position [m], w = radius of the aggregate [m]
 };
 
 layout(std140) buffer Velocities
 {
-    vec4 velOpacity[];
+    vec4 velSeed[]; // xyz = velocity [m/s], w = random seed in [0,1) (shape and colour of the aggregate)
 };
-
-const float noiseFrequency = 100.0;
-const float noiseStrength = 0.02;
-const float sizeFactor = 100.0;
 
 #inject "velocityField.glsl"
 
-//Uniform random value in [-1, 1]
-vec3 noise3f(vec3 s)
+uint pcgHash(uint v)
 {
-    return texture(texNoise, s * invNoiseSize).xyz;
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
 }
 
-//Fractal sum
-vec3 fBm3f(vec3 p, int octaves, float lacunarity, float gain) 
+//Uniform random value in [0, 1)
+float random(inout uint state)
 {
-    float freq = 1.0, amp = 0.5;
-    vec3 sum = vec3(0.0);
-    for(int i=0; i<octaves; ++i) 
+    state = pcgHash(state);
+    return float(state >> 8) * (1.0/16777216.0);
+}
+
+//Velocity of the ocean currents
+vec3 currentsVelocity(vec3 p, out vec3 mean)
+{
+    vec3 v = vec3(0.0);
+    mean = vec3(0.0);
+    for(uint i=0; i<numCurrents; ++i)
     {
-        sum += noise3f(p * freq) * amp;
-        freq *= lacunarity;
-        amp *= gain;
+        switch(currents[i].type)
+        {
+            case 0: //Uniform
+            {
+                vec3 u = currents[i].dirV.xyz * currents[i].dirV.w;
+                v += u;
+                mean += u;
+            }
+                break;
+
+            case 1: //Jet
+                v += jet(p, currents[i].posR.xyz, currents[i].posR.w, currents[i].dirV.xyz, currents[i].dirV.w);
+                break;
+
+            case 2: //Pipe
+                v += pipe(p, currents[i].posR.xyz, currents[i].posR.w, currents[i].params.y, currents[i].params.x,
+                          currents[i].dirV.xyz, currents[i].dirV.w, currents[i].params.z);
+                break;
+
+            case 10: //Thruster
+                v += thruster(p, currents[i].posR.xyz, currents[i].posR.w, currents[i].dirV.xyz, currents[i].dirV.w);
+                break;
+
+            default:
+                break;
+        }
     }
-    return sum;
+    return v;
+}
+
+//Divergence-free turbulent velocity (kinematic simulation)
+vec3 turbulentVelocity(vec3 p, float t)
+{
+    vec3 u = vec3(0.0);
+    for(int n=0; n<NUM_MODES; ++n)
+    {
+        float phase = dot(modeK[n].xyz, p) + modeK[n].w * turbulence * t + modeA[n].w;
+        u += modeA[n].xyz * cos(phase) + modeB[n].xyz * sin(phase);
+    }
+    return u * turbulence;
 }
 
 void main()
 {
     uint pid = gl_GlobalInvocationID.x;
-    if(pid < numParticles)
+    if(pid >= numParticles)
+        return;
+
+    vec3 p = posSize[pid].xyz;
+    float a = posSize[pid].w;
+    vec3 v = velSeed[pid].xyz;
+
+    //Velocity of the water
+    vec3 mean;
+    vec3 u = currentsVelocity(p, mean);
+    if(turbulence > 0.0)
+        u += turbulentVelocity(p - mean * time, time);
+
+    //Settling (NED: positive z is down)
+    float d = 2000.0 * a; // diameter [mm]
+    u.z += SETTLING_COEFF * pow(d, 0.26);
+
+    //Relaxation of the particle velocity
+    float tau = clamp(1.5 * 4.0 * a * a/(18.0 * VISCOSITY), 1e-3, MAX_RESPONSE_TIME);
+    v = u + (v - u) * exp(-dt/tau);
+    p += v * dt;
+
+    //Move particles that are out of range.
+    //A particle leaving the sphere re-enters it on the opposite side: in a uniform flow (or when the eye moves)
+    //the outflow at a point matches the inflow at the antipodal point, so the density stays uniform.
+    //After a jump of the eye the particles are spread again, uniformly inside the sphere.
+    vec3 r = p - eyePos;
+    float dist = length(r);
+    if(dist > 2.0 * R)
     {
-        //Drag factor
-        float drag = posSize[pid].w * sizeFactor * dt;
-
-        //Damp velocity
-        velOpacity[pid].xyz -= velOpacity[pid].xyz * drag;
-
-        //Add currents influence
-        for(uint i=0; i<numCurrents; ++i)
-        {
-            vec3 dir = vec3(1.0,0.0,0.0);
-            float vel = 0.0;
-
-            switch(currents[i].type)
-            {
-                case 0: //Uniform
-                {
-                    vel = currents[i].dirV.w;    
-                    dir = currents[i].dirV.xyz;
-                }
-                    break;
-
-                case 1: //Jet
-                {
-                    vec3 v = jet(posSize[pid].xyz, currents[i].posR.xyz, currents[i].posR.w, 
-                                                   currents[i].dirV.xyz, currents[i].dirV.w);
-                    vel = length(v);
-                    if(vel > 0.0)
-                        dir = v/vel;
-                }
-                    break;
-
-                case 2: //Pipe
-                {
-                    vec3 v = pipe(posSize[pid].xyz, currents[i].posR.xyz, currents[i].posR.w,
-                                                    currents[i].params.y, currents[i].params.x,
-                                                    currents[i].dirV.xyz, currents[i].dirV.w,
-                                                    currents[i].params.z);
-                    vel = length(v);
-                    if(vel > 0.0)
-                        dir = v/vel;
-                }
-                    break;
-
-                case 10: //Thruster
-                {
-                    vec3 v = thruster(posSize[pid].xyz, currents[i].posR.xyz, currents[i].posR.w, 
-                                                        currents[i].dirV.xyz, currents[i].dirV.w);
-                    vel = length(v);
-                    if(vel > 0.0)
-                        dir = v/vel;
-                }
-                    break;
-                
-                default:
-                    break;
-            }
-
-            if(dot(velOpacity[pid].xyz, dir) < vel)
-                velOpacity[pid].xyz += dir * vel * drag;
-        }
-
-        //Add fractal brownian motion
-        velOpacity[pid].xyz += fBm3f(posSize[pid].xyz * noiseFrequency,4,2.0,0.5) * noiseStrength * dt;
-
-        //Update position
-        posSize[pid].xyz += velOpacity[pid].xyz * dt;
-
-        //Move particles that are out of range.
-        //A particle leaving the sphere re-enters it on the opposite side: in a uniform flow (or when the eye moves)
-        //the outflow at a point matches the inflow at the antipodal point, so the density stays uniform.
-        //After a jump of the eye the particles are spread again, uniformly inside the sphere.
-        vec3 r = posSize[pid].xyz - eyePos;
-        float d = length(r);
-        if(d > 2.0 * R)
-        {
-            vec4 n = texture(texNoise, (posSize[pid].xyz * 1000.0 + float(pid)) * invNoiseSize);
-            vec3 dir = length(n.xyz) > 1e-3 ? normalize(n.xyz) : vec3(1.0, 0.0, 0.0);
-            posSize[pid].xyz = eyePos + dir * R * pow(abs(n.w), 1.0/3.0);
-        }
-        else if(d > R)
-            posSize[pid].xyz = eyePos - r * (0.999 * R/d);
+        uint state = pcgHash(pid ^ pcgHash(frame));
+        float cosTheta = 2.0 * random(state) - 1.0;
+        float phi = 6.283185307 * random(state);
+        float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
+        vec3 dir = vec3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta);
+        p = eyePos + dir * R * pow(random(state), 1.0/3.0);
+        v = u;
     }
+    else if(dist > R)
+        p = eyePos - r * (0.999 * R/dist);
+
+    posSize[pid].xyz = p;
+    velSeed[pid].xyz = v;
 }

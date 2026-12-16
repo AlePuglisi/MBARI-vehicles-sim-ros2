@@ -35,13 +35,18 @@
 #include "graphics/OpenGLAtmosphere.h"
 #include "graphics/OpenGLOcean.h"
 #include "entities/forcefields/Ocean.h"
-#include "utils/SystemUtil.hpp"
 
 namespace sf
 {
-    
-GLuint OpenGLOceanParticles::flakeTexture = 0;
-GLuint OpenGLOceanParticles::noiseTexture = 0;
+
+#define TURBULENCE_MODES        32          //Number of Fourier modes of the turbulent velocity field (must match oceanParticle.comp)
+#define TURBULENCE_MIN_SCALE    0.08f       //Smallest eddies [m]
+#define TURBULENCE_MAX_SCALE    8.f         //Largest eddies [m]
+#define TURBULENCE_TIME_SCALE   0.5f        //Eddy turnover frequency of a mode = TURBULENCE_TIME_SCALE * k * u(k)
+#define PARTICLE_MIN_DIAMETER   0.0015f     //Smallest simulated aggregates (smaller ones are hardly visible beyond a few decimetres) [m]
+#define PARTICLE_MAX_DIAMETER   0.012f      //Largest aggregates [m]
+#define PARTICLE_SIZE_SLOPE     2.f         //Slope of the number size distribution, n(d) ~ d^-slope (power law)
+
 std::unique_ptr<GLSLShader> OpenGLOceanParticles::renderShader;
 std::unique_ptr<GLSLShader> OpenGLOceanParticles::renderIdShader;
 std::unique_ptr<GLSLShader> OpenGLOceanParticles::updateShader;
@@ -51,6 +56,8 @@ OpenGLOceanParticles::OpenGLOceanParticles(size_t numOfParticles, GLfloat visibl
     initialised_ = false;
     range_ = fabsf(visibleRange);
     lastEyePos_ = glm::vec3(0);
+    time_ = 0.f;
+    frame_ = 0;
 }
     
 OpenGLOceanParticles::~OpenGLOceanParticles()
@@ -60,25 +67,34 @@ OpenGLOceanParticles::~OpenGLOceanParticles()
 void OpenGLOceanParticles::Create(glm::vec3 eyePos)
 {
     lastEyePos_ = eyePos;
-    //Create particles randomly (uniformly) distributed inside a sphere
+    //Create particles randomly (uniformly) distributed inside a sphere.
+    //The sizes of the aggregates follow a power law (Junge distribution): small particles are much more numerous than large ones.
+    const GLfloat e = 1.f - PARTICLE_SIZE_SLOPE;
+    const GLfloat dMin = powf(PARTICLE_MIN_DIAMETER, e);
+    const GLfloat dMax = powf(PARTICLE_MAX_DIAMETER, e);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, particlePosSSBO_);
     glm::vec4* positions = (glm::vec4*)glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, sizeof(glm::vec4) * nParticles_, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
     for(GLuint i=0; i<nParticles_; ++i) 
     {
         GLfloat r = cbrtf(uniformd_(generator_)) * range_; //cbrtf for uniform distribution in sphere volume
-        *(positions++) = glm::vec4(r * glm::normalize(glm::vec3(normald_(generator_), normald_(generator_), normald_(generator_))) + eyePos, uniformd_(generator_)*0.005f + 0.002f);
+        GLfloat d = powf(dMin + uniformd_(generator_) * (dMax - dMin), 1.f/e); //Inverse of the cumulative distribution
+        glm::vec3 dir(normald_(generator_), normald_(generator_), normald_(generator_));
+        *(positions++) = glm::vec4(r * glm::normalize(dir) + eyePos, 0.5f * d);
     }
     glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
 
+    //Velocities start at zero and quickly relax to the velocity of the water. The last component is a random seed
+    //that gives each aggregate its shape and colour.
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, particleVelSSBO_);
     glm::vec4* velocities = (glm::vec4*)glMapBufferRange(GL_SHADER_STORAGE_BUFFER, 0, sizeof(glm::vec4) * nParticles_, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
-    memset(velocities, 0, sizeof(glm::vec4) * nParticles_);
+    for(GLuint i=0; i<nParticles_; ++i) 
+        *(velocities++) = glm::vec4(0.f, 0.f, 0.f, uniformd_(generator_));
     glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     initialised_ = true;
 }
     
-void OpenGLOceanParticles::Update(OpenGLView* view, GLfloat dt)
+void OpenGLOceanParticles::Update(OpenGLView* view, GLfloat dt, GLfloat turbulence)
 {
     glm::vec3 eyePos = view->GetEyePosition();
     lastEyePos_ = eyePos;
@@ -89,36 +105,47 @@ void OpenGLOceanParticles::Update(OpenGLView* view, GLfloat dt)
         Create(eyePos);
         return;
     }
+    time_ += dt;
+    ++frame_;
 
     //Move particles
     updateShader->Use();
     updateShader->SetUniform("dt", dt);
+    updateShader->SetUniform("time", time_);
     updateShader->SetUniform("numParticles", nParticles_);
+    updateShader->SetUniform("frame", frame_);
     updateShader->SetUniform("eyePos", eyePos);
     updateShader->SetUniform("R", range_);
-    OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_3D, noiseTexture);
+    updateShader->SetUniform("turbulence", turbulence);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_VEL, particleVelSSBO_);
     glDispatchCompute((GLuint)ceil(nParticles_/256.0), 1, 1);
-    OpenGLState::UnbindTexture(TEX_MAT_ALBEDO);
     OpenGLState::UseProgram(0);
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+}
+
+void OpenGLOceanParticles::SetupView(GLSLShader* shader, OpenGLView* view)
+{
+    glm::mat4 MV = view->GetViewMatrix();
+    glm::mat4 P = view->GetProjectionMatrix();
+    shader->SetUniform("MV", MV);
+    shader->SetUniform("iMV", glm::inverse(MV));
+    shader->SetUniform("P", P);
+    shader->SetUniform("FC", view->GetLogDepthConstant());
+    shader->SetUniform("eyePos", view->GetEyePosition());
+    shader->SetUniform("visibleRange", range_);
+    shader->SetUniform("pixelScale", P[1][1] * (GLfloat)view->GetViewport()[3] * 0.5f);
+    shader->SetUniform("time", time_);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_VEL, particleVelSSBO_);
 }
     
 void OpenGLOceanParticles::Draw(OpenGLView* view, OpenGLOcean* glOcn)
 {
-    glm::mat4 MV = view->GetViewMatrix();
     renderShader->Use();
-    renderShader->SetUniform("MV", MV);
-    renderShader->SetUniform("iMV", glm::inverse(MV));
-    renderShader->SetUniform("P", view->GetProjectionMatrix());
-    renderShader->SetUniform("FC", view->GetLogDepthConstant());
-    renderShader->SetUniform("eyePos", view->GetEyePosition());
-    renderShader->SetUniform("visibleRange", range_);
+    SetupView(renderShader.get(), view);
     renderShader->SetUniform("cWater", glOcn->GetLightAttenuation());
     renderShader->SetUniform("bWater", glOcn->GetLightScattering());
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
-    OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_2D, flakeTexture);
     OpenGLState::EnableBlend();
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); //Premultiplied alpha: particles partially hide the scene behind them
     OpenGLState::BindVertexArray(particleVAO_);
@@ -126,28 +153,17 @@ void OpenGLOceanParticles::Draw(OpenGLView* view, OpenGLOcean* glOcn)
     OpenGLState::BindVertexArray(0);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     OpenGLState::DisableBlend();
-    OpenGLState::UnbindTexture(TEX_MAT_ALBEDO);
     OpenGLState::UseProgram(0);
 }
 
 void OpenGLOceanParticles::DrawId(OpenGLView* view, GLushort id)
 {
-    glm::mat4 MV = view->GetViewMatrix();
     renderIdShader->Use();
-    renderIdShader->SetUniform("MV", MV);
-    renderIdShader->SetUniform("iMV", glm::inverse(MV));
-    renderIdShader->SetUniform("P", view->GetProjectionMatrix());
-    renderIdShader->SetUniform("FC", view->GetLogDepthConstant());
+    SetupView(renderIdShader.get(), view);
     renderIdShader->SetUniform("objectId", (GLuint)id);
-    renderIdShader->SetUniform("eyePos", view->GetEyePosition());
-    renderIdShader->SetUniform("visibleRange", range_);
-
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_PARTICLE_POS, particlePosSSBO_);
-    OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_2D, flakeTexture);
     OpenGLState::BindVertexArray(particleVAO_);
     glDrawElements(GL_TRIANGLES, nParticles_ * 6, GL_UNSIGNED_INT, 0);
     OpenGLState::BindVertexArray(0);
-    OpenGLState::UnbindTexture(TEX_MAT_ALBEDO);
     OpenGLState::UseProgram(0);
 }
     
@@ -161,20 +177,63 @@ void OpenGLOceanParticles::Init()
     sources.push_back(GLSLSource(GL_COMPUTE_SHADER, "oceanParticle.comp"));
     updateShader = std::make_unique<GLSLShader>(sources);
     updateShader->AddUniform("dt", ParameterType::FLOAT);
+    updateShader->AddUniform("time", ParameterType::FLOAT);
     updateShader->AddUniform("numParticles", ParameterType::UINT);
+    updateShader->AddUniform("frame", ParameterType::UINT);
     updateShader->AddUniform("eyePos", ParameterType::VEC3);
     updateShader->AddUniform("R", ParameterType::FLOAT);
-    updateShader->AddUniform("texNoise", ParameterType::INT);
-    updateShader->AddUniform("invNoiseSize", ParameterType::FLOAT);
+    updateShader->AddUniform("turbulence", ParameterType::FLOAT);
     updateShader->BindUniformBlock("OceanCurrents", UBO_OCEAN_CURRENTS);
     updateShader->BindShaderStorageBlock("Positions", SSBO_PARTICLE_POS);
     updateShader->BindShaderStorageBlock("Velocities", SSBO_PARTICLE_VEL);
 
-    GLuint noiseSize = 16;
-    updateShader->Use();
-    updateShader->SetUniform("texNoise", TEX_MAT_ALBEDO);
-    updateShader->SetUniform("invNoiseSize", 1.f/(GLfloat)noiseSize);
-    OpenGLState::UseProgram(0);
+    //Turbulence (kinematic simulation): random Fourier modes with wave numbers spaced logarithmically
+    //between the largest and the smallest eddies, and energies following the Kolmogorov spectrum E(k) ~ k^-5/3.
+    //The amplitudes are perpendicular to the wave vectors, so the velocity field is divergence-free.
+    //The modes are the same for all particle systems (fixed seed), so that all cameras see the same flow.
+    //The amplitudes are normalised to a unit RMS velocity per component, scaled by the turbulence intensity in the shader.
+    {
+        std::mt19937 generator(1234567u);
+        std::uniform_real_distribution<GLfloat> uniform(0.f, 1.f);
+        const GLfloat kMin = 2.f * M_PI/TURBULENCE_MAX_SCALE;
+        const GLfloat kMax = 2.f * M_PI/TURBULENCE_MIN_SCALE;
+        GLfloat k[TURBULENCE_MODES];
+        GLfloat w[TURBULENCE_MODES];
+        GLfloat wSum = 0.f;
+        for(unsigned int n=0; n<TURBULENCE_MODES; ++n)
+        {
+            k[n] = kMin * powf(kMax/kMin, (GLfloat)n/(GLfloat)(TURBULENCE_MODES-1));
+            w[n] = powf(k[n]/kMin, -2.f/3.f); //E(k) * dk, with dk ~ k
+            wSum += w[n];
+        }
+
+        glm::vec4 modeK[TURBULENCE_MODES];
+        glm::vec4 modeA[TURBULENCE_MODES];
+        glm::vec4 modeB[TURBULENCE_MODES];
+        for(unsigned int n=0; n<TURBULENCE_MODES; ++n)
+        {
+            GLfloat cosTheta = 2.f * uniform(generator) - 1.f;
+            GLfloat sinTheta = sqrtf(1.f - cosTheta * cosTheta);
+            GLfloat phi = 2.f * M_PI * uniform(generator);
+            glm::vec3 kDir(sinTheta * cosf(phi), sinTheta * sinf(phi), cosTheta);
+            glm::vec3 e1 = glm::normalize(glm::cross(kDir, fabsf(kDir.z) < 0.9f ? glm::vec3(0.f, 0.f, 1.f) : glm::vec3(1.f, 0.f, 0.f)));
+            glm::vec3 e2 = glm::cross(kDir, e1);
+            GLfloat alpha = 2.f * M_PI * uniform(generator);
+            GLfloat beta = 2.f * M_PI * uniform(generator);
+            GLfloat amp = sqrtf(3.f * w[n]/wSum); //<|u|^2> = sum(amp^2) = 3
+            GLfloat uk = powf(k[n]/kMin, -1.f/3.f); //Velocity of the eddies of size 1/k (relative)
+            modeK[n] = glm::vec4(k[n] * kDir, TURBULENCE_TIME_SCALE * k[n] * uk);
+            modeA[n] = glm::vec4(amp * (cosf(alpha) * e1 + sinf(alpha) * e2), 2.f * M_PI * uniform(generator));
+            modeB[n] = glm::vec4(amp * (cosf(beta) * e1 + sinf(beta) * e2), 0.f);
+        }
+
+        GLuint program = updateShader->GetProgramHandle();
+        updateShader->Use();
+        glUniform4fv(glGetUniformLocation(program, "modeK"), TURBULENCE_MODES, &modeK[0].x);
+        glUniform4fv(glGetUniformLocation(program, "modeA"), TURBULENCE_MODES, &modeA[0].x);
+        glUniform4fv(glGetUniformLocation(program, "modeB"), TURBULENCE_MODES, &modeB[0].x);
+        OpenGLState::UseProgram(0);
+    }
 
     sources.clear();
     sources.push_back(GLSLSource(GL_VERTEX_SHADER, "particle.vert"));
@@ -186,8 +245,9 @@ void OpenGLOceanParticles::Init()
     renderShader->AddUniform("iMV", ParameterType::MAT4);
     renderShader->AddUniform("P", ParameterType::MAT4);
     renderShader->AddUniform("FC", ParameterType::FLOAT);
+    renderShader->AddUniform("pixelScale", ParameterType::FLOAT);
+    renderShader->AddUniform("time", ParameterType::FLOAT);
     renderShader->AddUniform("eyePos", ParameterType::VEC3);
-    renderShader->AddUniform("texAlbedo", ParameterType::INT);
     renderShader->AddUniform("albedo", ParameterType::VEC3);
     renderShader->AddUniform("visibleRange", ParameterType::FLOAT);
     renderShader->AddUniform("cWater", ParameterType::VEC3);
@@ -198,9 +258,9 @@ void OpenGLOceanParticles::Init()
     renderShader->BindUniformBlock("SunSky", UBO_SUNSKY);
     renderShader->BindUniformBlock("Lights", UBO_LIGHTS);
     renderShader->BindShaderStorageBlock("Positions", SSBO_PARTICLE_POS);
+    renderShader->BindShaderStorageBlock("Velocities", SSBO_PARTICLE_VEL);
 
     renderShader->Use();
-    renderShader->SetUniform("texAlbedo", TEX_MAT_ALBEDO);
     renderShader->SetUniform("albedo", glm::vec3(0.3f)); //Organic aggregates, greyish white
     renderShader->SetUniform("transmittance_texture", TEX_ATM_TRANSMITTANCE);
     renderShader->SetUniform("scattering_texture", TEX_ATM_SCATTERING);
@@ -216,42 +276,17 @@ void OpenGLOceanParticles::Init()
     renderIdShader->AddUniform("iMV", ParameterType::MAT4);
     renderIdShader->AddUniform("P", ParameterType::MAT4);
     renderIdShader->AddUniform("FC", ParameterType::FLOAT);
-    renderIdShader->AddUniform("texAlbedo", ParameterType::INT);
+    renderIdShader->AddUniform("pixelScale", ParameterType::FLOAT);
+    renderIdShader->AddUniform("time", ParameterType::FLOAT);
     renderIdShader->AddUniform("objectId", ParameterType::UINT);
     renderIdShader->AddUniform("eyePos", ParameterType::VEC3);
     renderIdShader->AddUniform("visibleRange", ParameterType::FLOAT);
     renderIdShader->BindShaderStorageBlock("Positions", SSBO_PARTICLE_POS);
-
-    renderIdShader->Use();
-    renderIdShader->SetUniform("texAlbedo", TEX_MAT_ALBEDO);
-    OpenGLState::UseProgram(0);
-
-    //Load textures
-    flakeTexture = OpenGLContent::LoadInternalTexture("flake.png", true, true);
-
-    unsigned int seed = (unsigned int)GetTimeInMicroseconds();
-    std::mt19937 generator(seed);
-    std::uniform_int_distribution<int8_t> dist(-127,127);
-    glm::uvec3 noiseSize3(noiseSize, noiseSize, noiseSize);
-    std::vector<int8_t> noiseData(noiseSize3.x * noiseSize3.y * noiseSize3.z * 4);
-    int8_t* ptr = noiseData.data();
-    for(unsigned int z=0; z<noiseSize3.z; ++z)
-        for(unsigned int y=0; y<noiseSize3.y; ++y) 
-            for(unsigned int x=0; x<noiseSize3.x; ++x) 
-            {
-              *ptr++ = dist(generator);
-              *ptr++ = dist(generator);
-              *ptr++ = dist(generator);
-              *ptr++ = dist(generator);
-            }
-    noiseTexture = OpenGLContent::GenerateTexture(GL_TEXTURE_3D, noiseSize3,
-                                                  GL_RGBA8_SNORM, GL_RGBA, GL_BYTE, noiseData.data(), FilteringMode::BILINEAR, true);
+    renderIdShader->BindShaderStorageBlock("Velocities", SSBO_PARTICLE_VEL);
 }
 
 void OpenGLOceanParticles::Destroy()
 {
-    if(flakeTexture != 0) glDeleteTextures(1, &flakeTexture);
-    if(noiseTexture != 0) glDeleteTextures(1, &noiseTexture);
     updateShader.reset();
     renderShader.reset();
     renderIdShader.reset();

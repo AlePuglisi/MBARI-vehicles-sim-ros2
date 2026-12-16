@@ -25,6 +25,9 @@ The changelog of the library code is presented below. **Breaking changes** were 
 - Added the confusion of whole objects between semantic classes (``<confusion_table>`` in ``<semantic_classes>``, ``SimulationManager::DefineSemanticConfusion``, ``<noise confusion="..."/>``, ``SemanticCamera::SetConfusion``)
 - Implemented gas seeps (``<bubble_source>``, ``Ocean::AddBubbleSource``): physically based streams of bubbles (terminal velocity, expansion, dissolution, path instability, oblate shape, ray-traced Fresnel optics)
 - Implemented hydrothermal vents (``<smoke_source type="black|white">``, ``Ocean::AddSmokeSource``): buoyant plumes of smoke following the integral plume model, bent by currents, with self-shadowing
+- Hydrothermal plumes are seen by thermal cameras (warm water mixed with the ambient water) and labelled by segmentation cameras (an id per source) and semantic cameras (``<semantic>`` in ``<smoke_source>``, opacity-weighted confidences)
+- Implemented an idealised underwater thermal imaging (objects at the temperature of their looks, transparent water at its own temperature, no solar heating under water, ``OpenGLContent::SetSolarHeating``) instead of an image filled with the water temperature
+- Suspended particles are carried by a divergence-free turbulent velocity field (kinematic simulation, ``<particles turbulence="..."/>``, ``Ocean::SetParticleTurbulence``) instead of a static noise field that gathered them in lines; they settle slowly, have a power-law size distribution, irregular tumbling shapes and a minimum size of 1.5 pixels
 - Significantly improved the speed of loading OBJ files
 - Replaced OpenMP parallelization with a proper implementation of a thread pool
 - Added support for glueing dynamic bodies to robot links

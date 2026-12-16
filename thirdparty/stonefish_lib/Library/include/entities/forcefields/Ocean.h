@@ -126,6 +126,12 @@ namespace sf
         //! A method to enable rendering of suspended particles (underwater snow).
         void SetParticles(bool enabled);
 
+        //! A method setting the intensity of the turbulence that moves the suspended particles.
+        /*!
+         \param velocity the RMS velocity of the turbulence (per component) [m/s]
+         */
+        void SetParticleTurbulence(Scalar velocity);
+
         //! A method informing if the particles are enabled.
         bool HasParticles() const;
 

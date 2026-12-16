@@ -72,6 +72,7 @@ namespace sf
         glm::vec3 albedo;        //!< Single-scattering albedo of the smoke particles (RGB)
         unsigned int maxPuffs;   //!< Maximum number of simulated puffs
         unsigned int seed;       //!< Seed of the random generator (0 = derived from the name)
+        unsigned short semanticClass; //!< Semantic class of the plume (0 = not labelled by semantic cameras)
 
         //! A constructor setting the defaults of a type of smoker.
         /*!
@@ -108,8 +109,30 @@ namespace sf
          */
         virtual void Draw(OpenGLView* view, OpenGLOcean* glOcn) = 0;
 
+        //! A method drawing the temperature of the source (thermal cameras).
+        /*!
+         \param view a pointer to the active view
+         \param waterTemperature the temperature of the ambient water [degC]
+         */
+        virtual void DrawTemperature(OpenGLView* view, GLfloat waterTemperature);
+
+        //! A method drawing the coverage of the source (segmentation cameras).
+        /*!
+         Accumulates the opacity in the colour attachment 2 of the current framebuffer (blending)
+         and writes the ids to its attachment 3 (two unsigned integers), where the source is visible.
+         \param view a pointer to the active view
+         \param ids the ids written where the source is visible (ground truth and prediction)
+         */
+        virtual void DrawMask(OpenGLView* view, glm::uvec2 ids);
+
         //! A method returning the number of simulated elements (bubbles or puffs).
         virtual size_t GetElementsCount() const = 0;
+
+        //! A method returning the semantic class of the source (0 = not labelled).
+        virtual unsigned short GetSemanticClass() const;
+
+        //! A method returning a key identifying the source (draws of semantic confusions).
+        unsigned int GetInstanceKey() const;
 
         //! A method returning the name of the source.
         std::string GetName() const;
@@ -139,6 +162,8 @@ namespace sf
         static std::unique_ptr<GLSLShader> bubbleShader;
         static std::unique_ptr<GLSLShader> smokeShader;
         static std::unique_ptr<GLSLShader> smokeLightShader;
+        static std::unique_ptr<GLSLShader> smokeMaskShader;
+        static std::unique_ptr<GLSLShader> smokeThermalShader;
         static GLuint noiseTexture;
     };
 
@@ -233,7 +258,10 @@ namespace sf
 
         void Simulate(GLfloat dt, Ocean* ocean) override;
         void Draw(OpenGLView* view, OpenGLOcean* glOcn) override;
+        void DrawTemperature(OpenGLView* view, GLfloat waterTemperature) override;
+        void DrawMask(OpenGLView* view, glm::uvec2 ids) override;
         size_t GetElementsCount() const override;
+        unsigned short GetSemanticClass() const override;
 
         //! A method returning the maximum rise height of the plume [m].
         GLfloat GetRiseHeight() const;
@@ -265,10 +293,13 @@ namespace sf
             GLfloat sigma;      //Cached extinction coefficient of the plume
             GLfloat b;          //Cached plume radius
             GLfloat fade;       //Cached visibility (0-1)
+            GLfloat concentration; //Cached fraction of vent fluid in the plume
         };
 
         void ComputeProfile(GLfloat depth, GLfloat rhoWater);
         void Profile(GLfloat h, GLfloat& b, GLfloat& w, GLfloat& dilution) const;
+        void SortPuffs(const glm::vec3& eye);
+        void DrawPlain(OpenGLView* view, GLSLShader* shader, GLfloat waterTemperature);
 
         SmokeSourceParams params_;
         std::vector<Puff> puffs_;

@@ -30,6 +30,9 @@
 #include "graphics/GLSLShader.h"
 #include "graphics/OpenGLPipeline.h"
 #include "graphics/OpenGLContent.h"
+#include "graphics/OpenGLOcean.h"
+#include "graphics/OpenGLOceanSources.h"
+#include "entities/forcefields/Ocean.h"
 
 namespace sf
 {
@@ -258,22 +261,40 @@ void OpenGLSemanticCamera::UpdateTransform()
     }
 }
 
-void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
+bool OpenGLSemanticCamera::PlumeIds(const OpenGLOceanSource* source, size_t index, glm::uvec2& ids)
 {
-    //Classes of the confidence channels: background, all classes present in the scene and the classes they can be confused with, unless defined
+    unsigned short classId = source->GetSemanticClass();
+    if(classId == 0)
+        return false;
+    GLfloat time = (GLfloat)SimulationApp::GetApp()->GetSimulationManager()->GetSimulationTime();
+    ids = glm::uvec2(classId, PredictedClass(classId, source->GetInstanceKey(), time));
+    return true;
+}
+
+void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects, Ocean* ocean)
+{
+    //Classes of the confidence channels: background, all classes present in the scene (objects and plumes)
+    //and the classes they can be confused with, unless defined
     if(!classesDefined_)
     {
         SimulationManager* sm = SimulationApp::GetApp()->GetSimulationManager();
-        std::set<unsigned short> ids;
-        ids.insert(0);
+        std::vector<unsigned short> present;
         for(size_t i=0; i<objects.size(); ++i)
             if(objects[i].type == RenderableType::SOLID && objects[i].objectId >= 0)
-            {
-                ids.insert(objects[i].classId);
-                if(confusion_)
-                    for(const auto& c : sm->GetSemanticConfusion(objects[i].classId))
-                        ids.insert(c.first);
-            }
+                present.push_back(objects[i].classId);
+        if(ocean != nullptr && ocean->GetOpenGlOcean() != nullptr)
+            for(const auto& src : ocean->GetOpenGlOcean()->GetSources())
+                if(src->GetSemanticClass() > 0)
+                    present.push_back(src->GetSemanticClass());
+        std::set<unsigned short> ids;
+        ids.insert(0);
+        for(unsigned short id : present)
+        {
+            ids.insert(id);
+            if(confusion_)
+                for(const auto& c : sm->GetSemanticConfusion(id))
+                    ids.insert(c.first);
+        }
         SetClasses(std::vector<unsigned short>(ids.begin(), ids.end()));
     }
     if(classDataOutdated_)
@@ -284,7 +305,8 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
     content->SetDrawingMode(DrawingMode::RAW);
 
     //Class id output: ground truth (attachment 0) and class predicted for each object after confusion (attachment 1)
-    //Particles are not drawn: they are not labelled, the objects behind them are
+    //Particles are not drawn: they are not labelled, the objects behind them are.
+    //Smoke plumes with a semantic class: accumulated opacity (attachment 2) and classes of the nearest plume (attachment 3)
     SimulationManager* sm = SimulationApp::GetApp()->GetSimulationManager();
     GLfloat time = (GLfloat)sm->GetSimulationTime();
     OpenGLState::BindFramebuffer(renderFBO_);
@@ -306,6 +328,7 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
         semanticIdShader->SetUniform("predictedId", (GLuint)PredictedClass(objects[i].classId, objects[i].instanceKey, time));
         content->DrawObject(objects[i].objectId, -1, objects[i].model);
     }
+    DrawPlumes(ocean);
     glDrawBuffer(GL_COLOR_ATTACHMENT0);
     OpenGLState::BindFramebuffer(0);
 
@@ -315,8 +338,12 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
     OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D, channelTex_);
     OpenGLState::BindTexture(TEX_POSTPROCESS3, GL_TEXTURE_2D, classesTex_);
     OpenGLState::BindTexture(TEX_POSTPROCESS4, GL_TEXTURE_2D, paletteTex_);
+    OpenGLState::BindTexture(TEX_MAT_ALBEDO, GL_TEXTURE_2D, renderPlumeTex_[0]);
+    OpenGLState::BindTexture(TEX_MAT_NORMAL, GL_TEXTURE_2D, renderPlumeTex_[1]);
     semanticOutputShader->Use();
     semanticOutputShader->SetUniform("texGT", TEX_POSTPROCESS1);
+    semanticOutputShader->SetUniform("texPlume", TEX_MAT_ALBEDO);
+    semanticOutputShader->SetUniform("texPlumeId", TEX_MAT_NORMAL);
     semanticOutputShader->SetUniform("texPredBase", TEX_POSTPROCESS5);
     semanticOutputShader->SetUniform("texChannel", TEX_POSTPROCESS2);
     semanticOutputShader->SetUniform("texClasses", TEX_POSTPROCESS3);
@@ -336,6 +363,8 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
     glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_SEMANTIC_CONF, 0);
     OpenGLState::UseProgram(0);
+    OpenGLState::UnbindTexture(TEX_MAT_NORMAL);
+    OpenGLState::UnbindTexture(TEX_MAT_ALBEDO);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS5);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS4);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS3);
@@ -405,6 +434,8 @@ void OpenGLSemanticCamera::Init()
     semanticOutputShader->AddUniform("texChannel", ParameterType::INT);
     semanticOutputShader->AddUniform("texClasses", ParameterType::INT);
     semanticOutputShader->AddUniform("texPalette", ParameterType::INT);
+    semanticOutputShader->AddUniform("texPlume", ParameterType::INT);
+    semanticOutputShader->AddUniform("texPlumeId", ParameterType::INT);
     semanticOutputShader->AddUniform("nClasses", ParameterType::UINT);
     semanticOutputShader->AddUniform("uncertainty", ParameterType::FLOAT);
     semanticOutputShader->AddUniform("noiseScale", ParameterType::FLOAT);

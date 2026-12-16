@@ -33,6 +33,7 @@
 #include "graphics/OpenGLAtmosphere.h"
 #include "graphics/OpenGLOcean.h"
 #include "entities/forcefields/Ocean.h"
+#include "entities/Entity.h"
 
 #define SRC_GRAVITY             9.81f      //[m/s^2]
 #define SRC_ATM_PRESSURE        101325.f   //[Pa]
@@ -86,6 +87,7 @@ SmokeSourceParams::SmokeSourceParams(SmokeType t)
     puffRate = Scalar(0);
     maxPuffs = 4000;
     seed = 0;
+    semanticClass = 0;
     if(t == SmokeType::BLACK)
     {
         velocity = Scalar(1.0);
@@ -107,6 +109,8 @@ SmokeSourceParams::SmokeSourceParams(SmokeType t)
 std::unique_ptr<GLSLShader> OpenGLOceanSource::bubbleShader;
 std::unique_ptr<GLSLShader> OpenGLOceanSource::smokeShader;
 std::unique_ptr<GLSLShader> OpenGLOceanSource::smokeLightShader;
+std::unique_ptr<GLSLShader> OpenGLOceanSource::smokeMaskShader;
+std::unique_ptr<GLSLShader> OpenGLOceanSource::smokeThermalShader;
 GLuint OpenGLOceanSource::noiseTexture = 0;
 
 OpenGLOceanSource::OpenGLOceanSource(std::string_view name, const glm::mat4& origin)
@@ -124,6 +128,26 @@ OpenGLOceanSource::~OpenGLOceanSource()
 std::string OpenGLOceanSource::GetName() const
 {
     return name_;
+}
+
+unsigned int OpenGLOceanSource::GetInstanceKey() const
+{
+    return Entity::HashName(name_);
+}
+
+unsigned short OpenGLOceanSource::GetSemanticClass() const
+{
+    return 0;
+}
+
+void OpenGLOceanSource::DrawTemperature(OpenGLView* view, GLfloat waterTemperature)
+{
+    //Sources are at the temperature of the ambient water unless implemented otherwise
+}
+
+void OpenGLOceanSource::DrawMask(OpenGLView* view, glm::uvec2 ids)
+{
+    //Sources are not labelled unless implemented otherwise
 }
 
 glm::vec3 OpenGLOceanSource::GetPosition() const
@@ -240,6 +264,30 @@ void OpenGLOceanSource::Init()
     smokeShader->SetUniform("texNoise", TEX_POSTPROCESS2);
     OpenGLState::UseProgram(0);
 
+    //Smoke: temperature (thermal cameras) and coverage (segmentation cameras)
+    for(int i=0; i<2; ++i)
+    {
+        sources.clear();
+        sources.push_back(GLSLSource(GL_VERTEX_SHADER, "smokeMask.vert"));
+        sources.push_back(GLSLSource(GL_FRAGMENT_SHADER, i == 0 ? "smokeThermal.frag" : "smokeMask.frag"));
+        std::unique_ptr<GLSLShader> shader = std::make_unique<GLSLShader>(sources);
+        shader->AddUniform("MV", ParameterType::MAT4);
+        shader->AddUniform("P", ParameterType::MAT4);
+        shader->AddUniform("FC", ParameterType::FLOAT);
+        shader->AddUniform("texNoise", ParameterType::INT);
+        shader->AddUniform("time", ParameterType::FLOAT);
+        if(i == 1)
+            shader->AddUniform("ids", ParameterType::UVEC2);
+        shader->BindShaderStorageBlock("SourceData", SSBO_OCEAN_SOURCE);
+        shader->Use();
+        shader->SetUniform("texNoise", TEX_POSTPROCESS2);
+        OpenGLState::UseProgram(0);
+        if(i == 0)
+            smokeThermalShader = std::move(shader);
+        else
+            smokeMaskShader = std::move(shader);
+    }
+
     //Tileable value noise for the billows (4 independent channels)
     std::mt19937 generator(0x5EEDu);
     std::uniform_int_distribution<int> dist(0, 255);
@@ -260,6 +308,8 @@ void OpenGLOceanSource::Destroy()
     bubbleShader.reset();
     smokeShader.reset();
     smokeLightShader.reset();
+    smokeMaskShader.reset();
+    smokeThermalShader.reset();
     if(noiseTexture != 0)
     {
         glDeleteTextures(1, &noiseTexture);
@@ -681,6 +731,7 @@ void OpenGLSmokeSource::Simulate(GLfloat dt, Ocean* ocean)
                 p.radius = (GLfloat)params_.radius;
                 p.tau = 0.f;
                 p.sigma = sigma0;
+                p.concentration = 1.f;
                 p.b = (GLfloat)params_.radius;
                 p.fade = 0.f;
                 puffs_.push_back(p);
@@ -726,10 +777,10 @@ void OpenGLSmokeSource::Simulate(GLfloat dt, Ocean* ocean)
                 p.offset *= std::max(2.f - rho, 0.f) / rho;
             p.spin += p.spinRate * std::min(turnover, 3.f) * h;
 
-            //Spreading after the plume stopped rising
+            //Spreading after the plume stopped rising (the same amount of vent fluid in a larger cross-section)
             GLfloat spread = 1.f + 0.05f * p.stopped;
             b *= spread;
-            dil *= spread * spread;
+            dil /= spread * spread;
 
             //Merging of puffs: the number of puffs overlapping along a line of sight grows with b/w,
             //only a part of them is kept, each carrying a larger part of the optical depth
@@ -739,6 +790,7 @@ void OpenGLSmokeSource::Simulate(GLfloat dt, Ocean* ocean)
                 keepRatio = std::max(keepRatio, p.keep + 1e-3f); //Puffs that stopped are faded out instead
             p.fade = glm::clamp((keepRatio - p.keep) / 0.1f, 0.f, 1.f) * expf(-p.stopped / SMOKE_FADE_TIME);
             p.sigma = sigma0 * dil;
+            p.concentration = dil;
             p.b = b;
             //Optical depth of a puff averaged over its disc: the optical depth through the plume shared by the overlapping puffs
             p.tau = p.sigma * 2.f * b / std::min(std::max(overlap, 1.f), SMOKE_MAX_OVERLAP);
@@ -767,15 +819,7 @@ void OpenGLSmokeSource::Draw(OpenGLView* view, OpenGLOcean* glOcn)
 
     //Sort back to front
     glm::vec3 eye = view->GetEyePosition();
-    order_.resize(puffs_.size());
-    std::vector<GLfloat> dist(puffs_.size());
-    for(size_t i=0; i<puffs_.size(); ++i)
-    {
-        order_[i] = i;
-        glm::vec3 d = puffs_[i].position - eye;
-        dist[i] = glm::dot(d, d);
-    }
-    std::sort(order_.begin(), order_.end(), [&dist](size_t a, size_t b) { return dist[a] > dist[b]; });
+    SortPuffs(eye);
 
     //Rendering data: (center, radius), (plume axis xy, plume radius, extinction), (optical depth, spin, seed, fade)
     drawData_.resize(puffs_.size() * 3);
@@ -836,6 +880,76 @@ void OpenGLSmokeSource::Draw(OpenGLView* view, OpenGLOcean* glOcn)
     OpenGLState::UnbindTexture(TEX_POSTPROCESS1);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_OCEAN_SOURCE, 0);
     OpenGLState::UseProgram(0);
+}
+
+void OpenGLSmokeSource::SortPuffs(const glm::vec3& eye)
+{
+    order_.resize(puffs_.size());
+    std::vector<GLfloat> dist(puffs_.size());
+    for(size_t i=0; i<puffs_.size(); ++i)
+    {
+        order_[i] = i;
+        glm::vec3 d = puffs_[i].position - eye;
+        dist[i] = glm::dot(d, d);
+    }
+    std::sort(order_.begin(), order_.end(), [&dist](size_t a, size_t b) { return dist[a] > dist[b]; });
+}
+
+void OpenGLSmokeSource::DrawPlain(OpenGLView* view, GLSLShader* shader, GLfloat waterTemperature)
+{
+    //Puffs sorted back to front, with their temperature: mixture of vent fluid and ambient water
+    SortPuffs(view->GetEyePosition());
+    GLfloat Tvent = (GLfloat)params_.temperature;
+    drawData_.resize(puffs_.size() * 3);
+    for(size_t i=0; i<order_.size(); ++i)
+    {
+        const Puff& p = puffs_[order_[i]];
+        drawData_[3*i] = glm::vec4(p.position, p.radius);
+        drawData_[3*i+1] = glm::vec4(waterTemperature + (Tvent - waterTemperature) * p.concentration, 0.f, 0.f, 0.f);
+        drawData_[3*i+2] = glm::vec4(p.tau, p.spin, p.seed, p.fade);
+    }
+    Upload(drawData_);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_OCEAN_SOURCE, dataSSBO_);
+
+    shader->SetUniform("MV", view->GetViewMatrix());
+    shader->SetUniform("P", view->GetProjectionMatrix());
+    shader->SetUniform("FC", view->GetLogDepthConstant());
+    shader->SetUniform("time", time_);
+    OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_3D, noiseTexture);
+    OpenGLState::EnableBlend();
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->BindBaseVertexArray();
+    glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(puffs_.size() * 6));
+    glDepthMask(GL_TRUE);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    OpenGLState::DisableBlend();
+    OpenGLState::BindVertexArray(0);
+    OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_OCEAN_SOURCE, 0);
+    OpenGLState::UseProgram(0);
+}
+
+void OpenGLSmokeSource::DrawTemperature(OpenGLView* view, GLfloat waterTemperature)
+{
+    if(puffs_.empty())
+        return;
+    smokeThermalShader->Use();
+    DrawPlain(view, smokeThermalShader.get(), waterTemperature);
+}
+
+void OpenGLSmokeSource::DrawMask(OpenGLView* view, glm::uvec2 ids)
+{
+    if(puffs_.empty())
+        return;
+    smokeMaskShader->Use();
+    smokeMaskShader->SetUniform("ids", ids);
+    DrawPlain(view, smokeMaskShader.get(), 0.f);
+}
+
+unsigned short OpenGLSmokeSource::GetSemanticClass() const
+{
+    return params_.semanticClass;
 }
 
 size_t OpenGLSmokeSource::GetElementsCount() const

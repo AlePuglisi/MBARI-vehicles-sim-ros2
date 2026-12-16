@@ -7,10 +7,12 @@
 				<arg name="name" value="WhiteSmoker"/>
 				<arg name="x" value="-2.5"/> <arg name="y" value="2.0"/> <arg name="floor" value="8.15"/>
 			</include>
+		Thermal cameras see the mound warm and the plume as warm water; semantic cameras label the mound
+		hydrothermal_vent and the dense part of the plume hydrothermal_plume.
 		Requires the stonefish_lib in this repository (<smoke_source> is ignored by other builds).
 	-->
 	<looks>
-		<look name="hydrothermal_anhydrite" rgb="0.75 0.72 0.65" roughness="0.9"/>
+		<look name="hydrothermal_anhydrite" rgb="0.75 0.72 0.65" roughness="0.9" temperature="30.0"/>
 	</looks>
 
 	<static name="$(arg name)_Mound" type="sphere">
@@ -23,5 +25,6 @@
 
 	<smoke_source name="$(arg name)" type="white" radius="0.08" velocity="0.3" temperature="200">
 		<world_transform xyz="$(arg x) $(arg y) ${$(arg floor) - 0.28}" rpy="0.0 0.0 0.0"/>
+		<semantic class="hydrothermal_plume"/>
 	</smoke_source>
 </scenario>

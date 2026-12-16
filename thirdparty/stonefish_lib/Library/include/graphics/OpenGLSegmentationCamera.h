@@ -34,6 +34,7 @@ namespace sf
     class Camera;
     class SolidEntity;
     class Ocean;
+    class OpenGLOceanSource;
     
     //! A class representing a depth camera.
     class OpenGLSegmentationCamera : public OpenGLView
@@ -137,6 +138,22 @@ namespace sf
         static void Destroy();
         
     protected:
+        //! A method drawing the coverage of the smoke plumes (attachments 2 and 3 of the render framebuffer, cleared first).
+        /*!
+         \param ocean a pointer to the ocean (can be nullptr)
+         \return true if any plume was drawn
+         */
+        bool DrawPlumes(Ocean* ocean);
+
+        //! A method returning the ids written where a source of fluid is visible.
+        /*!
+         \param source a pointer to the source
+         \param index the index of the source
+         \param ids the ids (ground truth and prediction)
+         \return false if the source is not labelled
+         */
+        virtual bool PlumeIds(const OpenGLOceanSource* source, size_t index, glm::uvec2& ids);
+
         Camera* camera_;
         glm::mat4 cameraTransform_;
         glm::vec3 eye_;
@@ -153,6 +170,7 @@ namespace sf
         glm::vec2 range_;
         GLuint renderDepthTex_;
         GLuint renderSegTex_[2];
+        GLuint renderPlumeTex_[2]; //Accumulated opacity of the smoke plumes (R16F), ids of the nearest plume (RG16UI)
         GLuint displaySegTex_;
         GLuint outputPBO_;
         GLuint displayPBO_;
@@ -162,5 +180,6 @@ namespace sf
         static std::unique_ptr<GLSLShader> segmentationCameraOutputShader;
         static std::unique_ptr<GLSLShader> segmentationVisualizeShader;
         static std::unique_ptr<GLSLShader> flipShader;
+        static std::unique_ptr<GLSLShader> plumeResolveShader;
     };
 }

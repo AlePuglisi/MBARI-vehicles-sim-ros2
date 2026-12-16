@@ -63,7 +63,14 @@ Suspended particles
 
 An additional visual effect included in the ocean rendering is suspended particles, sometimes referred to as underwater snow. It is enabled by default but can easily be disabled from the scenario file or the standard GUI.
 
-The particles are spread around each camera and transported by the water currents. Each particle is lit by the sunlight and skylight reaching its depth and by all artificial lights, whatever their direction, which reproduces the backscatter in front of the lights of a vehicle. The particles are not modulated by caustics, which would make them flicker. They partially hide the scene behind them, so a particle in the shade looks darker than the water. Particles are not rendered above the water surface, and they fade out close to the camera (where a real camera sees only a faint, defocused disc) and at the boundary of the particle system.
+The particles are spread around each camera and carried by the water, like the aggregates of organic matter (marine snow) they represent:
+
+-  their velocity relaxes to the velocity of the water (the sum of the currents, including the wakes of the thrusters, and of a turbulent velocity field), with the response time of a small sphere, so that only the largest aggregates lag behind in a thruster wake,
+-  the turbulence is a kinematic simulation: a sum of random Fourier modes with eddies from 8 cm to 8 m and a Kolmogorov spectrum, each evolving at the turnover rate of its eddies, drifting with the mean current. This velocity field is divergence-free, like the flow of water, so the particles move around randomly but never gather in lines or clusters, and their density stays uniform. Its intensity is the root-mean-square velocity of one component, ``turbulence`` (default 0.01 m/s; 0 = particles carried only by the currents),
+-  they sink slowly, at the rate measured for marine snow, 50 m/day × d[mm]^0.26 (Alldredge & Gotschalk, 1988),
+-  their sizes follow a power law, from 1.5 mm to 12 mm (many small particles, a few large ones), and each aggregate has its own irregular, porous outline, elongation, orientation, slow tumbling and albedo. A particle smaller than a pixel is drawn over 1.5 pixels and made more transparent in proportion (the light it scatters is unchanged), so that distant particles do not flicker.
+
+Each particle is lit by the sunlight and skylight reaching its depth and by all artificial lights, whatever their direction, which reproduces the backscatter in front of the lights of a vehicle. The particles are not modulated by caustics, which would make them flicker. They partially hide the scene behind them, so a particle in the shade looks darker than the water. Particles are not rendered above the water surface, and they fade out close to the camera (where a real camera sees only a faint, defocused disc) and at the boundary of the particle system.
 
 Caustics
 --------
@@ -86,7 +93,7 @@ The ocean definitions have to be placed inside the environment node of the scena
     <ocean>
         <water density="1031.0" jerlov="0.2" temperature="15.0"/>
         <waves height="0.0" motion="static" oscillation="0.25"/>
-        <particles enabled="true"/>
+        <particles enabled="true" turbulence="0.01"/>
         <caustics enabled="true" intensity="1.0"/>
         <current type="uniform">
             <velocity xyz="1.0 0.0 0.0"/>
@@ -111,6 +118,7 @@ The following lines of code can be used to achieve the same:
     GetOcean()->SetConditions(15.0);
     GetOcean()->SetWaveMotion(sf::WaveMotion::STATIC);
     GetOcean()->SetStaticOscillation(0.25);
+    GetOcean()->SetParticleTurbulence(0.01);
     GetOcean()->SetCaustics(true);
     GetOcean()->SetCausticsIntensity(1.0);
     GetOcean()->AddVelocityField(std::make_unique<sf::Uniform>(sf::Vector3(1.0, 0.0, 0.0)));
@@ -119,7 +127,7 @@ The following lines of code can be used to achieve the same:
 Gas seeps and hydrothermal vents
 --------------------------------
 
-The ocean can contain sources of fluid escaping from the seafloor: gas seeps, releasing streams of bubbles, and hydrothermal vents (black and white smokers), releasing buoyant plumes of mineral smoke. They are visual effects of the environment: they are simulated in simulation time (they stop when the simulation is paused), are advected by the water currents and are rendered by all color cameras under water, but they do not exert forces on the bodies, and they are not seen by the depth, segmentation and semantic cameras (nor by the sonars). The sources are defined as separate elements of the scenario (not inside ``<environment>``), so that they can be placed in included files together with other objects, e.g., a chimney. They require the ocean to be enabled.
+The ocean can contain sources of fluid escaping from the seafloor: gas seeps, releasing streams of bubbles, and hydrothermal vents (black and white smokers), releasing buoyant plumes of mineral smoke. They are visual effects of the environment: they are simulated in simulation time (they stop when the simulation is paused), are advected by the water currents and are rendered by all color cameras under water, but they do not exert forces on the bodies, and they are not seen by the depth cameras nor by the sonars. The plumes of the smokers are also seen by the thermal cameras (warm water) and by the segmentation and semantic cameras (see below); the bubbles are not. The sources are defined as separate elements of the scenario (not inside ``<environment>``), so that they can be placed in included files together with other objects, e.g., a chimney. They require the ocean to be enabled.
 
 **Gas seeps** (``<bubble_source>``). The gas escapes from a number of vents (``streams``) distributed randomly in a disc of radius ``radius`` in the XY plane of the source, each one releasing about ``rate`` bubbles per second (each vent has its own rate and bubble size, varying around the given means). The bubbles are simulated individually:
 
@@ -144,6 +152,12 @@ The release of each vent is periodic, with a random jitter and a slow modulation
 
 **Hydrothermal vents** (``<smoke_source>``). A smoker releases hot fluid from an orifice of radius ``radius`` at the velocity ``velocity``. The fluid is lighter than the cold seawater (its density follows the temperature, at the pressure of deep vents), so it forms a turbulent buoyant plume, computed with the integral model of Morton, Taylor & Turner (1956) from a forced (jet-like) start: the fluxes of volume, momentum and buoyancy are integrated along the height, with an entrainment coefficient (``entrainment``) and the stratification of the ambient water (buoyancy frequency ``stratification``). The plume widens and slows down while it entrains water, and it rises until it reaches neutral buoyancy or the surface, where it spreads and fades out. The height of the plume is reported in the log. The smoke is rendered as billowing puffs moving with the plume, mixing over its cross-section and rotating with the eddies. The horizontal motion of the plume relaxes to the current at the rate of entrainment, so the plume bends over in a current. The extinction of the smoke follows the dilution of the vent fluid, from ``extinction`` at the orifice, and the puffs are lit by the Sun, the sky and the artificial lights, with the light attenuated through the plume (self-shadowing) and the scattering of the water. To limit the cost, the number of puffs overlapping along a line of sight is limited by merging them where the plume is wide.
 
+The plume is also rendered by the other cameras under water:
+
+-  thermal cameras see it as warm water: the temperature of each puff is the mixture of vent fluid (fraction given by the dilution) and ambient water, ``T_water + (temperature - T_water) × dilution``, and the puffs are blended with the opacity of the smoke (like an absorbing and emitting medium), so the plume is hot at the orifice and fades to the water temperature where it is diluted,
+-  segmentation cameras label the plume where the accumulated opacity of the smoke along the line of sight exceeds 0.5, with an id of its own: 65533 minus the index of the source in the order of definition (gas seeps included, although they are not labelled), below the id 65534 of the particles,
+-  semantic cameras label it with the class given by a ``<semantic class="..."/>`` element of the source (unlabelled without it): the ground truth is the plume where the opacity exceeds 0.5, and the simulated network output weights the class of the plume by its opacity and the class of the object seen through it by the transmittance, so the confidence drops in the thin smoke at the edges. Plumes can be confused with other classes like objects (the whole plume of a source changes class).
+
 The ``type`` selects the defaults of the two kinds of smokers:
 
 -  ``black`` (default): metal sulfides precipitating from fluid at 350 °C, fast (1 m/s), very dark smoke (albedo 0.04, extinction 150 1/m),
@@ -162,6 +176,7 @@ The parameters are:
 -  ``puff_rate``: number of puffs released per second, default 0 (automatic, from the velocity and the radius)
 -  ``max_puffs``: maximum number of puffs of the source, default 4000
 -  ``seed``: seed of the random generator, default 0 (derived from the name)
+-  ``<semantic class="..."/>`` (child element, optional): semantic class of the plume (id or name)
 
 The plume always rises vertically from the origin of the source (its orientation is ignored), while the vents of a gas seep lie in the XY plane of the source, so that it can follow an inclined seafloor.
 
@@ -173,6 +188,7 @@ The plume always rises vertically from the origin of the source (its orientation
 
     <smoke_source name="BlackSmoker" type="black" radius="0.06" velocity="1.0" temperature="350">
         <world_transform xyz="3.0 -1.5 5.9" rpy="0.0 0.0 0.0"/>
+        <semantic class="hydrothermal_plume"/>
     </smoke_source>
 
     <smoke_source name="WhiteSmoker" type="white" radius="0.08" velocity="0.3" temperature="200" albedo="0.9 0.9 0.85">
@@ -191,6 +207,7 @@ The plume always rises vertically from the origin of the source (its orientation
 
     sf::SmokeSourceParams smoker(sf::SmokeType::BLACK);
     smoker.radius = 0.06;
+    smoker.semanticClass = 15; //An id defined with DefineSemanticClass()
     GetOcean()->AddSmokeSource("BlackSmoker", sf::Transform(sf::IQ(), sf::Vector3(3.0, -1.5, 5.9)), smoker);
 
 Atmosphere

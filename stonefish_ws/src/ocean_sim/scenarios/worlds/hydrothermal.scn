@@ -6,6 +6,7 @@
 		- a shallow gas seep (streams of CO2 bubbles from the sand, like Milos),
 		- a black smoker chimney and a white smoker mound (buoyant mineral plumes).
 		A weak current (3 cm/s) bends the plumes and the bubble streams.
+		Water at 20 degC, the temperature of the looks without their own (thermal cameras see only the warm features).
 		Robot-free: the robot is added at launch time (ocean_sim/launch/ocean_sim.launch.py).
 		Requires the stonefish_lib in this repository (bubble and smoke sources).
 	-->
@@ -15,10 +16,11 @@
 		<ned latitude="36.6929" longitude="24.5153"/>
 
 		<ocean>
-			<water density="1028.0" jerlov="0.2"/>
+			<water density="1028.0" jerlov="0.2" temperature="20.0"/>
 			<!-- static: waves keep their place and only rise and fall (oscillation 0..1, 0 = frozen) -->
 			<waves height="0.0" motion="static" oscillation="0.25"/>
-			<particles enabled="true"/>
+			<!-- suspended particles carried by the currents and by a turbulence of 1 cm/s (RMS) -->
+			<particles enabled="true" turbulence="0.01"/>
 			<current type="uniform">
 				<velocity xyz="0.03 0.0 0.0"/>
 			</current>

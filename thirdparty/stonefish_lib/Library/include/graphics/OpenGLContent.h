@@ -133,6 +133,12 @@ namespace sf
          \param m drawing mode
          */
         void SetDrawingMode(DrawingMode m);
+
+        //! A method to set the heating of surfaces by the sun and sky in the temperature drawing mode.
+        /*!
+         \param factor a factor scaling the heating (1 = in air, 0 = under water, where objects are at the temperature of their looks)
+         */
+        void SetSolarHeating(GLfloat factor);
         
         //! A method to set current view.
         /*!
@@ -540,6 +546,7 @@ namespace sf
     private:
         //Modes
         DrawingMode mode_;
+        GLfloat solarHeating_;
         GLfloat maxAnisotropy_;
         
         //Data

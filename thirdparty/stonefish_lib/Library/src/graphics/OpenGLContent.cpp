@@ -70,6 +70,7 @@ OpenGLContent::OpenGLContent()
     FC_ = 0.f;
     viewportSize_ = glm::vec2(800.f,600.f);
     mode_ = DrawingMode::FULL;
+    solarHeating_ = 1.f;
     currentLookName_ = "";
     currentShaderMode_ = "plain";
 
@@ -275,6 +276,7 @@ OpenGLContent::OpenGLContent()
         precompiled.push_back(materialTFragment);
         ms.shaders["plain_temperature"] = std::make_unique<GLSLShader>(precompiled);
         ms.shaders["plain_temperature"]->AddUniform("temperature", ParameterType::FLOAT);
+        ms.shaders["plain_temperature"]->AddUniform("solarHeating", ParameterType::FLOAT);
         
         precompiled.pop_back();
         precompiled.push_back(materialUFragment);
@@ -315,6 +317,7 @@ OpenGLContent::OpenGLContent()
         ms.shaders["textured_temperature"]->AddUniform("enableNormalTex", ParameterType::BOOLEAN);
         ms.shaders["textured_temperature"]->AddUniform("enableTemperatureTex", ParameterType::BOOLEAN);
         ms.shaders["textured_temperature"]->AddUniform("temperatureRange", ParameterType::VEC2);
+        ms.shaders["textured_temperature"]->AddUniform("solarHeating", ParameterType::FLOAT);
         
         precompiled.pop_back();
         precompiled.push_back(materialUUvFragment);
@@ -641,6 +644,11 @@ void OpenGLContent::SetCurrentView(OpenGLView* v)
 void OpenGLContent::SetDrawingMode(DrawingMode m)
 {
     mode_ = m;
+}
+
+void OpenGLContent::SetSolarHeating(GLfloat factor)
+{
+    solarHeating_ = factor;
 }
 
 void OpenGLContent::BindBaseVertexArray()
@@ -1127,6 +1135,9 @@ void OpenGLContent::UseLook(const Look& look, bool texturable, const glm::mat4& 
                 shader->SetUniform("temperature", look.temperatureRange.x);
         }
     }
+
+    if(mode_ == DrawingMode::TEMPERATURE)
+        shader->SetUniform("solarHeating", solarHeating_);
 
     if(mode_ == DrawingMode::UNDERWATER)
     {

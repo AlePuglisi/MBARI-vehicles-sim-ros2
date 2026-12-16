@@ -31,6 +31,7 @@ uniform vec3 viewDir;
 uniform float FC;
 uniform vec4 color;
 uniform float reflectivity;
+uniform float solarHeating; //Heating by the sun and sky (0 = none, e.g. under water)
 uniform float temperature;
 
 #inject "lightingDef.glsl"
@@ -58,8 +59,8 @@ void main()
 	vec3 posSky = vec3(P.xy/atmLengthUnitInMeters, clamp(P.z/atmLengthUnitInMeters, -100000.0/atmLengthUnitInMeters, -0.5/atmLengthUnitInMeters));
 	vec3 skyIlluminance;
     vec3 sunIlluminance = GetSunAndSkyIlluminance(posSky - center, N, sunDirection, skyIlluminance);
-    fragColor = temperature + length(absorption.rgb * skyIlluminance / whitePoint) * 0.0001;
+    fragColor = temperature + length(absorption.rgb * skyIlluminance / whitePoint) * 0.0001 * solarHeating;
 	
 	//Sun
-	fragColor += length(SunContribution(P, N, toEye, absorption.rgb, sunIlluminance) / whitePoint) * 0.0001;
+	fragColor += length(SunContribution(P, N, toEye, absorption.rgb, sunIlluminance) / whitePoint) * 0.0001 * solarHeating;
 }

@@ -19,18 +19,20 @@
 
 #version 330
 
-in vec2 texCoord;
+in vec2 texCoord; // position in units of the aggregate radius
 in vec4 fragPos;
 in float logz;
 flat in vec4 particleCenter; // xyz = position in the world frame, w = radius
+flat in vec4 particleParams; // random seed, opacity factor of enlarged particles, albedo factor
 
 layout(location = 0) out uint fragColor;
 
 uniform float FC;
-uniform sampler2D texAlbedo;
 uniform uint objectId;
 uniform vec3 eyePos;
 uniform float visibleRange;
+
+#inject "oceanParticleShape.glsl"
 
 void main()
 {	
@@ -39,8 +41,8 @@ void main()
     
     //Same visibility as in the colour image (see oceanParticle.frag)
     float d = distance(eyePos, particleCenter.xyz);
-    float coverage = texture(texAlbedo, texCoord).a * (1.0 - smoothstep(0.8 * visibleRange, visibleRange, d))
-                     * smoothstep(0.1, 0.3, d);
+    float coverage = AggregateCoverage(texCoord, particleParams.x) * particleParams.y
+                     * (1.0 - smoothstep(0.8 * visibleRange, visibleRange, d)) * smoothstep(0.1, 0.3, d);
     if(particleCenter.z <= 0.0 || coverage < 0.25)
     {
         discard;

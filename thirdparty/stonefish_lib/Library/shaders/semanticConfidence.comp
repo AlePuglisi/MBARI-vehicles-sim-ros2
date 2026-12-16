@@ -31,6 +31,8 @@
       with a spatial scale of 'noiseScale' pixels, evolving in time at 'noiseRate' Hz,
     - sigma = 3 * uncertainty, K = 6, T = 0.25.
     With zero uncertainty the prediction is equal to the object mask (the ground truth without confusion).
+    Smoke plumes are semi-transparent: where their accumulated opacity is A, the class of the plume gets the weight A
+    and the class of the object behind it 1 - A (in s_c and g_c), and the ground truth is the plume where A > 0.5.
     The input masks come from the renderer (row 0 = bottom of the image), the outputs have row 0 = top of the image.
 */
 
@@ -59,6 +61,8 @@ uniform usampler2D texPredBase; // class ids predicted for whole objects, after 
 uniform usampler2D texChannel;  // 256x256: class id -> channel + 1 (0 = not a channel)
 uniform usampler2D texClasses;  // MAX_CLASSESx1: channel -> class id
 uniform sampler2D texPalette;   // 256x256: class id -> color
+uniform sampler2D texPlume;     // accumulated opacity of the labelled smoke plumes (row 0 = bottom of the image)
+uniform usampler2D texPlumeId;  // classes of the nearest plume: ground truth, prediction (row 0 = bottom of the image)
 uniform uint nClasses;
 uniform float uncertainty;
 uniform float noiseScale;       // [pix]
@@ -110,6 +114,14 @@ uint classAt(usampler2D tex, ivec2 pix, ivec2 size) // pix with row 0 = top of t
     return texelFetch(tex, ivec2(pix.x, size.y - 1 - pix.y), 0).r;
 }
 
+float plumeAt(ivec2 pix, ivec2 size, out uvec2 ids) // pix with row 0 = top of the image
+{
+    pix = clamp(pix, ivec2(0), size - 1);
+    ivec2 p = ivec2(pix.x, size.y - 1 - pix.y);
+    ids = texelFetch(texPlumeId, p, 0).rg;
+    return ids.x > 0u ? clamp(texelFetch(texPlume, p, 0).r, 0.0, 1.0) : 0.0;
+}
+
 uint channelOf(uint id) // channel + 1, 0 = not a channel
 {
     return texelFetch(texChannel, ivec2(id & 255u, id >> 8), 0).r;
@@ -128,39 +140,43 @@ void main()
         return;
 
     uint n = min(nClasses, uint(MAX_CLASSES));
-    uint gt = classAt(texGT, pix, size);
-    uint obj = classAt(texPredBase, pix, size);
+    uint gtScene = classAt(texGT, pix, size);
+    uvec2 plume;
+    float A = plumeAt(pix, size, plume);
+    uint gt = A > 0.5 ? plume.x : gtScene;
     imageStore(imgGT, pix, uvec4(gt));
     imageStore(imgGTColor, pix, colorOf(gt));
 
-    // Soft object mask: class fractions in a disk around the pixel
+    // Soft object mask: class fractions in a disk around the pixel (plumes weighted by their opacity)
     float s[MAX_CLASSES];
     for(uint c = 0u; c < n; ++c)
         s[c] = 0.0;
     float r = uncertainty * boundary;
-    if(r >= 0.5)
+    int nSamples = r >= 0.5 ? BOUNDARY_SAMPLES + 1 : 1;
+    float w = 1.0 / float(nSamples);
+    const float goldenAngle = 2.39996323;
+    for(int k = 0; k < nSamples; ++k)
     {
-        const float goldenAngle = 2.39996323;
-        float w = 1.0 / float(BOUNDARY_SAMPLES + 1);
-        uint ch = channelOf(obj);
-        if(ch > 0u) s[ch - 1u] += w;
-        for(int k = 0; k < BOUNDARY_SAMPLES; ++k)
+        ivec2 q = pix;
+        if(k > 0)
         {
-            float rk = r * sqrt((float(k) + 0.5) / float(BOUNDARY_SAMPLES));
-            float ak = float(k) * goldenAngle;
-            ch = channelOf(classAt(texPredBase, pix + ivec2(round(rk * vec2(cos(ak), sin(ak)))), size));
-            if(ch > 0u) s[ch - 1u] += w;
+            float rk = r * sqrt((float(k - 1) + 0.5) / float(BOUNDARY_SAMPLES));
+            float ak = float(k - 1) * goldenAngle;
+            q += ivec2(round(rk * vec2(cos(ak), sin(ak))));
         }
-    }
-    else
-    {
-        uint ch = channelOf(obj);
-        if(ch > 0u) s[ch - 1u] = 1.0;
+        uvec2 qPlume;
+        float a = plumeAt(q, size, qPlume);
+        uint ch = channelOf(classAt(texPredBase, q, size));
+        if(ch > 0u) s[ch - 1u] += w * (1.0 - a);
+        ch = channelOf(qPlume.y);
+        if(ch > 0u && a > 0.0) s[ch - 1u] += w * a;
     }
     for(uint c = 0u; c < n; ++c)
         s[c] *= 1.0 - TRUE_CLASS_WEIGHT;
-    uint gtCh = channelOf(gt);
-    if(gtCh > 0u) s[gtCh - 1u] += TRUE_CLASS_WEIGHT;
+    uint gtCh = channelOf(gtScene);
+    if(gtCh > 0u) s[gtCh - 1u] += TRUE_CLASS_WEIGHT * (1.0 - A);
+    gtCh = channelOf(plume.x);
+    if(gtCh > 0u && A > 0.0) s[gtCh - 1u] += TRUE_CLASS_WEIGHT * A;
 
     // Noisy logits -> softmax confidences -> argmax
     float sigma = NOISE_GAIN * uncertainty;

@@ -34,21 +34,22 @@
 
 #version 330
 
-in vec2 texCoord;
+in vec2 texCoord; // position in units of the aggregate radius
 in float logz;
 flat in vec4 particleCenter; // xyz = position in the world frame, w = radius
+flat in vec4 particleParams; // random seed, opacity factor of enlarged particles, albedo factor
 
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 fragNormal;
 
 uniform vec3 eyePos;
 uniform float FC;
-uniform sampler2D texAlbedo;
-uniform vec3 albedo;            // Albedo of the particles
+uniform vec3 albedo;            // Mean albedo of the particles
 uniform float visibleRange;     // Radius of the particle system around the eye [m]
 uniform vec3 bWater;            // Scattering coefficient of water [1/m]
 
 #inject "lightingDef.glsl"
+#inject "oceanParticleShape.glsl"
 
 const vec3 waterSurfaceN = vec3(0.0, 0.0, -1.0);
 
@@ -77,10 +78,10 @@ void main()
     float d = length(toEye);
     vec3 V = toEye/d;
 
-    //Coverage of the pixel: texture alpha, faded out at the boundary of the particle system (no popping)
+    //Coverage of the pixel: opacity of the aggregate, faded out at the boundary of the particle system (no popping)
     //and very close to the eye, where a real camera would see only a faint, strongly defocused disc
-    float coverage = texture(texAlbedo, texCoord).a * (1.0 - smoothstep(0.8 * visibleRange, visibleRange, d))
-                     * smoothstep(0.1, 0.3, d);
+    float coverage = AggregateCoverage(texCoord, particleParams.x) * particleParams.y
+                     * (1.0 - smoothstep(0.8 * visibleRange, visibleRange, d)) * smoothstep(0.1, 0.3, d);
     if(depth <= 0.0 || coverage < 1e-3) //Particles exist only under water
         discard;
 
@@ -89,6 +90,8 @@ void main()
     if(eyePos.z < 0.0)
         dw = -V.z > 0.0 ? depth/(-V.z) : 0.0;
 
+    vec3 rho = albedo * particleParams.z;
+
     //1. Sun and sky
     vec3 center = vec3(0.0, 0.0, planetRadiusInUnits);
     vec3 posSky = vec3(P.xy/atmLengthUnitInMeters, -0.5/atmLengthUnitInMeters);
@@ -96,14 +99,14 @@ void main()
     vec3 sunE = GetSunAndSkyIlluminance(posSky - center, waterSurfaceN, sunDirection, skyE); //Horizontal illuminance
     vec3 S = RefractToWater(-sunDirection, waterSurfaceN);
 
-    vec3 light = albedo * skyE * BeerLambert(depth);
+    vec3 light = rho * skyE * BeerLambert(depth);
     if(S.z > 0.0 && sunDirection.z < 0.0)
     {
         //The beam keeps the horizontal illuminance, so the illuminance normal to the refracted beam is E_H/cos(theta_w).
         //Only its unscattered part keeps the direction of the sun, the rest arrives from all directions.
         vec3 ballistic = exp(-bWater * depth/S.z);
         vec3 E = sunE/max(S.z, 0.05);
-        light += albedo * E * (ballistic * Phase(-S, V) + (1.0 - ballistic) * 0.75) * BeerLambert(depth/S.z);
+        light += rho * E * (ballistic * Phase(-S, V) + (1.0 - ballistic) * 0.75) * BeerLambert(depth/S.z);
     }
     light /= whitePoint;
 
@@ -114,7 +117,7 @@ void main()
         float dl = length(toLight);
         toLight /= dl;
         vec3 E = pointLights[i].color/max(dl * dl, 1e-4);
-        light += albedo * E * Phase(toLight, V) * BeerLambert(dl);
+        light += rho * E * Phase(toLight, V) * BeerLambert(dl);
     }
 
     for(int i=0; i<numSpotLights; ++i)
@@ -127,7 +130,7 @@ void main()
         {
             float edge = smoothstep(1.0, 1.05, spotEffect/spotLights[i].cone);
             vec3 E = spotLights[i].color * edge/max(dl * dl, 1e-4);
-            light += albedo * E * Phase(toLight, V) * BeerLambert(dl);
+            light += rho * E * Phase(toLight, V) * BeerLambert(dl);
         }
     }
 

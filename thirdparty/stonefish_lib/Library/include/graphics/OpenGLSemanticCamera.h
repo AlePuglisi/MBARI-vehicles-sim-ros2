@@ -59,8 +59,9 @@ namespace sf
         //! A method that computes the semantic masks and the simulated network output.
         /*!
          \param objects a reference to a vector of renderable objects
+         \param ocean a pointer to the ocean (smoke plumes), can be nullptr
          */
-        void ComputeOutput(std::vector<Renderable>& objects);
+        void ComputeOutput(std::vector<Renderable>& objects, Ocean* ocean = nullptr);
 
         //! A method to render the low dynamic range (final) image to the screen.
         /*!
@@ -114,6 +115,9 @@ namespace sf
 
         //! A static method to destroy shaders.
         static void Destroy();
+
+    protected:
+        bool PlumeIds(const OpenGLOceanSource* source, size_t index, glm::uvec2& ids) override;
 
     private:
         void UpdateClassData();

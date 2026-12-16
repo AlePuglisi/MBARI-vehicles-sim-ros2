@@ -84,6 +84,7 @@ OpenGLOcean::OpenGLOcean(GLfloat size)
     GLint layers = 4;
     oceanSize_ = size;
     particlesEnabled_ = true;
+    particleTurbulence_ = 0.01f;
     waterTemperature_ = 15.f;
     causticsEnabled_ = false;
     causticsReady_ = false;
@@ -406,6 +407,16 @@ void OpenGLOcean::SetParticles(bool enabled)
 bool OpenGLOcean::GetParticlesEnabled()
 {
     return particlesEnabled_;
+}
+
+void OpenGLOcean::SetParticleTurbulence(GLfloat velocity)
+{
+    particleTurbulence_ = glm::max(velocity, 0.f);
+}
+
+GLfloat OpenGLOcean::GetParticleTurbulence() const
+{
+    return particleTurbulence_;
 }
 
 void OpenGLOcean::SetCaustics(bool enabled)
@@ -922,7 +933,7 @@ void OpenGLOcean::Simulate(GLfloat dt)
         {
             // .insert().second is true if the element is new, false if it's a duplicate
             if (seenParticles.insert(value).second)
-                value->Update(key, dt);
+                value->Update(key, dt, particleTurbulence_);
         }
     }
 
@@ -951,13 +962,27 @@ void OpenGLOcean::DrawSources(OpenGLView* view)
         return;
 
     //Sources drawn from the farthest (each source is sorted internally if needed)
-    glm::vec3 eye = view->GetEyePosition();
-    std::vector<std::pair<GLfloat, OpenGLOceanSource*>> order;
+    for(size_t i : SortSources(view->GetEyePosition()))
+        sources_[i]->Draw(view, this);
+}
+
+void OpenGLOcean::DrawSourcesTemperature(OpenGLView* view)
+{
+    for(size_t i : SortSources(view->GetEyePosition()))
+        sources_[i]->DrawTemperature(view, waterTemperature_);
+}
+
+std::vector<size_t> OpenGLOcean::SortSources(glm::vec3 eye) const
+{
+    std::vector<size_t> order(sources_.size());
+    std::vector<GLfloat> dist(sources_.size());
     for(size_t i=0; i<sources_.size(); ++i)
-        order.push_back({glm::length(sources_[i]->GetPosition() - eye), sources_[i].get()});
-    std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-    for(size_t i=0; i<order.size(); ++i)
-        order[i].second->Draw(view, this);
+    {
+        order[i] = i;
+        dist[i] = glm::length(sources_[i]->GetPosition() - eye);
+    }
+    std::sort(order.begin(), order.end(), [&dist](size_t a, size_t b) { return dist[a] > dist[b]; });
+    return order;
 }
 
 void OpenGLOcean::DrawUnderwaterMask(OpenGLView* view)

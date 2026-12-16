@@ -133,6 +133,19 @@ namespace sf
          */
         void DrawSources(OpenGLView* view);
 
+        //! A method that draws the temperature of the sources of fluid (thermal cameras).
+        /*!
+         \param view a pointer to the active view
+         */
+        void DrawSourcesTemperature(OpenGLView* view);
+
+        //! A method returning the indices of the sources of fluid, sorted from the farthest to the nearest.
+        /*!
+         \param eye the position of the eye in the world frame [m]
+         \return a vector of indices of the sources
+         */
+        std::vector<size_t> SortSources(glm::vec3 eye) const;
+
         //! A method to add a source of fluid (bubbles or smoke).
         /*!
          \param source a pointer to the source
@@ -219,6 +232,15 @@ namespace sf
 
         //! A method returning informing if the particles are enabled.
         bool GetParticlesEnabled();
+
+        //! A method setting the intensity of the turbulence that moves the suspended particles.
+        /*!
+         \param velocity the RMS velocity of the turbulence (per component) [m/s]
+         */
+        void SetParticleTurbulence(GLfloat velocity);
+
+        //! A method returning the intensity of the turbulence that moves the suspended particles [m/s].
+        GLfloat GetParticleTurbulence() const;
 
         //! A method to enable the simulation of underwater caustics.
         /*!
@@ -331,6 +353,7 @@ namespace sf
 
         int oceanBoxObj_;
         bool particlesEnabled_;
+        GLfloat particleTurbulence_;
         long spectrumSeed_;
         WaveMotion waveMotion_;
         GLfloat staticOscillation_;

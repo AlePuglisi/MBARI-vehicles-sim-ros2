@@ -545,9 +545,11 @@ Thermal camera
 
 The thermal camera simulates an imaging device capable of capturing images in the infrared band. The output of the sensor is a floating point bitmap, where the pixel values represent the temperature in Celsius. The sensor can be optionally equipped with a noise model.
 
+The temperature of the objects is defined by their looks (``temperature``, or ``temperature_map`` with ``temperature_min`` and ``temperature_max``, default 20 °C). Above water, the surfaces are also heated by the Sun and the sky. Under water, real thermal infrared does not propagate (it is absorbed within a fraction of a millimetre), so the imaging is idealised: the water is transparent and has its own temperature (``<water temperature="..."/>``, default 15 °C), the objects have the temperature of their looks (without solar heating) and the plumes of hydrothermal vents are seen as warm water (see :ref:`environment`). To make only the warm features stand out, give the passive objects the temperature of the water.
+
 .. code-block:: xml
 
-    <sensor name="Tcam" rate="5.0" type="thermalcamera">
+    <sensor name="Tcam" rate="5.0" type="thermal_camera">
         <specs resolution_x="800" resolution_y="600" horizontal_fov="60.0" temperature_min="-10.0" temperature_max="100.0"/>
         <noise temperature="0.2"/>
         <display colormap="jet" temperature_min="5.0" temperature_max="50.0"/>
@@ -591,7 +593,7 @@ The optical-flow camera is a virutal imaging device that captures the velocities
 Segmentation camera
 -------------------
 
-The segmentation camera is a virtual imaging device that captures the ID of the objects in the scene. The output is an unsigned short integer bitmap, where the pixel values represent the object ID. Additionally, the sensor generates a color mapped image.
+The segmentation camera is a virtual imaging device that captures the ID of the objects in the scene. The output is an unsigned short integer bitmap, where the pixel values represent the object ID. Additionally, the sensor generates a color mapped image. Under water, the suspended particles have the ID 65534 and the plume of each hydrothermal vent its own ID (65533 minus the index of the source in the order of definition, gas seeps included), where the accumulated opacity of its smoke exceeds 0.5.
 
 .. code-block:: xml
 
@@ -666,7 +668,7 @@ Real segmentation networks often mislabel whole objects, not only pixels: a spon
 
 The class predicted for each object (the whole mask of a body, a robot or a compound body) is drawn independently for every object and camera, and drawn again at the ``rate`` of the errors, with a different phase for each object (with a zero rate it is drawn once, so the probability becomes the fraction of objects that are confused). The confused mask replaces the ground truth in the computation of the confidences described below, while the true class keeps a part of the confidence, so that, with some uncertainty, parts of a confused object can still be predicted correctly. Without uncertainty the predicted mask of a confused object is entirely of the confused class. When the classes of the channels are taken from the scene, the classes that the visible objects can be confused with are added to the channels. The ground truth mask is never affected.
 
-The confidences are the softmax of logits computed for each class as :math:`6 (0.75 s_c + 0.25 g_c) + 3 u n_c`, where :math:`u` is the uncertainty, :math:`s_c` is the fraction of the class within a disk of radius :math:`u` × ``boundary`` around the pixel in the mask of the predicted object classes (equal to the ground truth without confusion; blurring the mask, so that the confidence drops and errors appear near the boundaries, and thin objects can be missed), :math:`g_c` is 1 for the true class of the pixel and 0 otherwise, and :math:`n_c` is a smooth noise of unit variance, independent for each class (producing blobs of wrong classes). Suspended particles, gas bubbles and smoke plumes are not labelled (the objects behind them are). The image displayed in the simulator window is the predicted mask.
+The confidences are the softmax of logits computed for each class as :math:`6 (0.75 s_c + 0.25 g_c) + 3 u n_c`, where :math:`u` is the uncertainty, :math:`s_c` is the fraction of the class within a disk of radius :math:`u` × ``boundary`` around the pixel in the mask of the predicted object classes (equal to the ground truth without confusion; blurring the mask, so that the confidence drops and errors appear near the boundaries, and thin objects can be missed), :math:`g_c` is 1 for the true class of the pixel and 0 otherwise, and :math:`n_c` is a smooth noise of unit variance, independent for each class (producing blobs of wrong classes). Suspended particles and gas bubbles are not labelled (the objects behind them are). The plume of a hydrothermal vent is labelled if its source has a ``<semantic>`` element: where its smoke has the accumulated opacity :math:`A`, the plume class gets the weight :math:`A` and the class seen through the smoke :math:`1 - A`, in both :math:`s_c` and :math:`g_c`, and the ground truth is the plume where :math:`A > 0.5`. The image displayed in the simulator window is the predicted mask.
 
 .. code-block:: xml
 

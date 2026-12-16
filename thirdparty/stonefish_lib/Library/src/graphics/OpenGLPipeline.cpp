@@ -473,13 +473,28 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                 OpenGLThermalCamera* camera = static_cast<OpenGLThermalCamera*>(view);
                 glm::vec3 eye = camera->GetEyePosition();
 
-                if(renderMode == 1 && ocean->GetDepth(eye) > 0.f) //Camera underwater (not working)
+                if(renderMode == 1 && ocean->GetDepth(eye) > 0.f) //Camera underwater
                 {
-                    //Clear camera to water temperature
+                    //Idealised imaging of temperature: real thermal infrared does not propagate in water (absorbed within ~0.1 mm),
+                    //here the water is transparent and has its own temperature, the objects have the temperature of their looks
+                    //and the plumes of hydrothermal vents are warm water mixed with the ambient water.
+                    OpenGLOcean* glOcean = ocean->GetOpenGlOcean();
+                    std::vector<GLint> viewport = camera->GetViewport();
+                    content_->SetViewportSize(viewport[2],viewport[3]);
+
                     OpenGLState::BindFramebuffer(camera->GetRenderFbo());
                     glDrawBuffer(GL_COLOR_ATTACHMENT0);
-                    glClearColor(ocean->GetOpenGlOcean()->GetWaterTemperature(), 0.f, 0.f, 0.f);
+                    glClearColor(glOcean->GetWaterTemperature(), 0.f, 0.f, 0.f);
                     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                    glClearColor(0.f, 0.f, 0.f, 0.f);
+
+                    camera->SetViewport();
+                    content_->SetCurrentView(camera);
+                    content_->SetDrawingMode(DrawingMode::TEMPERATURE);
+                    content_->SetSolarHeating(0.f); //Sunlight absorbed under water does not heat the surfaces noticeably
+                    DrawObjects();
+                    content_->SetSolarHeating(1.f);
+                    glOcean->DrawSourcesTemperature(camera);
                 }
                 else //Camera above water or no ocean enabled
                 {
@@ -566,7 +581,7 @@ void OpenGLPipeline::Render(SimulationManager* sim)
             {
                 OpenGLSemanticCamera* camera = static_cast<OpenGLSemanticCamera*>(view);
                 //Draw objects and compute camera data
-                camera->ComputeOutput(drawingQueueCopy_);
+                camera->ComputeOutput(drawingQueueCopy_, ocean);
                 //Draw camera output
                 camera->DrawLDR(screenFBO_, true);
             }

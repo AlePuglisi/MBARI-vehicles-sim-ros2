@@ -129,6 +129,12 @@ void Ocean::SetParticles(bool enabled)
         glOcean_->SetParticles(enabled);
 }
 
+void Ocean::SetParticleTurbulence(Scalar velocity)
+{
+    if(glOcean_ != nullptr)
+        glOcean_->SetParticleTurbulence((GLfloat)velocity);
+}
+
 void Ocean::SetCaustics(bool enabled)
 {
     if(glOcean_ != nullptr)

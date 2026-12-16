@@ -53,8 +53,9 @@ namespace sf
 		/*!
          \param cam a pointer to the active view
 		 \param dt time passed since last update
+		 \param turbulence the RMS velocity of the turbulence (per component) [m/s]
          */
-		void Update(OpenGLView* view, GLfloat dt);
+		void Update(OpenGLView* view, GLfloat dt, GLfloat turbulence);
 		
 		//! A method drawing the particles.
 		/*!
@@ -78,6 +79,7 @@ namespace sf
 		
 	private:
 		void Create(glm::vec3 eyePos);
+		void SetupView(GLSLShader* shader, OpenGLView* view);
 	
 		std::default_random_engine generator_;
 		std::uniform_real_distribution<GLfloat> uniformd_;
@@ -85,9 +87,9 @@ namespace sf
 		bool initialised_;
 		GLfloat range_;
 		glm::vec3 lastEyePos_;
+		GLfloat time_;
+		GLuint frame_;
 
-		static GLuint flakeTexture;
-		static GLuint noiseTexture; 
 		static std::unique_ptr<GLSLShader> updateShader;
 		static std::unique_ptr<GLSLShader> renderShader;
 		static std::unique_ptr<GLSLShader> renderIdShader;

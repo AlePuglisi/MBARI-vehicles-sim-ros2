@@ -715,11 +715,14 @@ bool ScenarioParser::ParseEnvironment(XMLElement* element)
         
         //Particles
         bool particles = true;
+        Scalar particleTurbulence(0.01);
         if((item = ocean->FirstChildElement("particles")) != nullptr)
         {
             item->QueryAttribute("enabled", &particles);
+            item->QueryAttribute("turbulence", &particleTurbulence);
         }
         sm_->GetOcean()->SetParticles(particles);
+        sm_->GetOcean()->SetParticleTurbulence(particleTurbulence);
 
         //Caustics
         bool caustics = false;
@@ -1206,6 +1209,11 @@ bool ScenarioParser::ParseSmokeSource(XMLElement* element)
             return false;
         }
         params.albedo = glm::vec3(r, g, b);
+    }
+    if(!ParseSemanticClass(element, params.semanticClass))
+    {
+        log.Print(MessageType::ERROR, "Semantic class of smoke source '%s' not properly defined!", name);
+        return false;
     }
     if(params.radius <= Scalar(0) || params.velocity <= Scalar(0))
     {
