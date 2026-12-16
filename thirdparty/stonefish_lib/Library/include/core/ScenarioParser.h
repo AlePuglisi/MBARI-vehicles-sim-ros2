@@ -154,6 +154,13 @@ namespace sf
          \return success (false if the class is defined incorrectly)
          */
         bool ParseSemanticClass(XMLElement* element, unsigned short& classId);
+
+        //! A method used to parse the confusion table of semantic classes (<confusion_table> in <semantic_classes>).
+        /*!
+         \param element a pointer to the XML node
+         \return success
+         */
+        virtual bool ParseSemanticConfusion(XMLElement* element);
         
         //! A method used to parse a definition of a velocity field (current, wind).
         /*!
@@ -168,6 +175,20 @@ namespace sf
          \return success
          */
         virtual bool ParseStatic(XMLElement* element);
+
+        //! A method used to load a gas seep (source of bubbles in the ocean).
+        /*!
+         \param element a pointer to the XML node
+         \return success
+         */
+        virtual bool ParseBubbleSource(XMLElement* element);
+
+        //! A method used to load a hydrothermal vent (source of smoke in the ocean).
+        /*!
+         \param element a pointer to the XML node
+         \return success
+         */
+        virtual bool ParseSmokeSource(XMLElement* element);
 
         //! A method used to parse an animated object description.
         /*!

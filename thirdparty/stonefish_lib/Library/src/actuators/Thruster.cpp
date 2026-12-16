@@ -182,6 +182,7 @@ std::vector<Renderable> Thruster::Render()
     item.materialName = propeller_->GetMaterial().name;
     item.objectId = propeller_->GetGraphicalObject();
     item.classId = attach_ != nullptr ? attach_->GetSemanticClass() : 0; //Part of the body it is attached to
+    item.instanceKey = attach_ != nullptr ? attach_->GetInstanceKey() : 0;
     item.lookId = dm_ == DisplayMode::GRAPHICAL ? propeller_->GetLook() : -1;
     item.model = glMatrixFromTransform(thrustTrans);
     items.push_back(item);

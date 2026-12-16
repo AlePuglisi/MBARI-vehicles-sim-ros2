@@ -211,6 +211,7 @@ std::vector<Renderable> Obstacle::Render()
         item.type = RenderableType::SOLID;
         item.materialName = mat_.name;
         item.classId = GetSemanticClass();
+        item.instanceKey = GetInstanceKey();
         
         if(dm_ == DisplayMode::GRAPHICAL && graObjectId_ >= 0)
         { 

@@ -523,6 +523,18 @@ namespace sf
 
         //! A method returning the defined semantic classes.
         const std::map<unsigned short, SemanticClassInfo>& GetSemanticClasses() const;
+
+        //! A method to define the confusion between two semantic classes (simulated by semantic cameras for whole objects).
+        /*!
+         The confusion is ordered: an object of class trueClass is predicted as predictedClass with the given probability.
+         \param trueClass the id of the actual class of the object
+         \param predictedClass the id of the class predicted instead
+         \param probability the probability of the confusion (0-1)
+         */
+        void DefineSemanticConfusion(unsigned short trueClass, unsigned short predictedClass, Scalar probability);
+
+        //! A method returning the confusions of a semantic class: pairs of predicted class and probability.
+        const std::vector<std::pair<unsigned short, GLfloat>>& GetSemanticConfusion(unsigned short trueClass) const;
         
         //! A method returning a reference to the performance monitor.
         PerformanceMonitor& GetPerformanceMonitor();
@@ -646,6 +658,7 @@ namespace sf
         // Scenario
         std::unique_ptr<NameManager> nameManager_;
         std::map<unsigned short, SemanticClassInfo> semanticClasses_;
+        std::map<unsigned short, std::vector<std::pair<unsigned short, GLfloat>>> semanticConfusion_;
         std::vector<std::unique_ptr<Robot>> robots_;
         std::vector<std::unique_ptr<Entity>> entities_;
         std::vector<std::unique_ptr<Joint>> joints_;

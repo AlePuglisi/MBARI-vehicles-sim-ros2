@@ -28,6 +28,7 @@
 #include <iostream>
 #include <fstream>
 #include <unordered_set>
+#include <algorithm>
 #include "stb_image_write.h"
 #include "core/SimulationApp.h"
 #include "core/SimulationManager.h"
@@ -37,6 +38,7 @@
 #include "graphics/OpenGLContent.h"
 #include "graphics/OpenGLCamera.h"
 #include "graphics/OpenGLOceanParticles.h"
+#include "graphics/OpenGLOceanSources.h"
 #include "graphics/OpenGLAtmosphere.h"
 #include "utils/SystemUtil.hpp"
 #include "entities/forcefields/Atmosphere.h"
@@ -923,6 +925,39 @@ void OpenGLOcean::Simulate(GLfloat dt)
                 value->Update(key, dt);
         }
     }
+
+    //Simulate sources of fluid (in simulation time)
+    if(!sources_.empty())
+    {
+        Ocean* ocn = SimulationApp::GetApp()->GetSimulationManager()->GetOcean();
+        for(size_t i=0; i<sources_.size(); ++i)
+            sources_[i]->Simulate(dt, ocn);
+    }
+}
+
+void OpenGLOcean::AddSource(std::unique_ptr<OpenGLOceanSource> source)
+{
+    sources_.push_back(std::move(source));
+}
+
+const std::vector<std::unique_ptr<OpenGLOceanSource>>& OpenGLOcean::GetSources() const
+{
+    return sources_;
+}
+
+void OpenGLOcean::DrawSources(OpenGLView* view)
+{
+    if(sources_.empty())
+        return;
+
+    //Sources drawn from the farthest (each source is sorted internally if needed)
+    glm::vec3 eye = view->GetEyePosition();
+    std::vector<std::pair<GLfloat, OpenGLOceanSource*>> order;
+    for(size_t i=0; i<sources_.size(); ++i)
+        order.push_back({glm::length(sources_[i]->GetPosition() - eye), sources_[i].get()});
+    std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    for(size_t i=0; i<order.size(); ++i)
+        order[i].second->Draw(view, this);
 }
 
 void OpenGLOcean::DrawUnderwaterMask(OpenGLView* view)

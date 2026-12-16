@@ -69,7 +69,7 @@ stonefish_ws/src/
 │   ├── scenarios/
 │   │   ├── simulation.scn           # entry point: world + robot, chosen at launch time
 │   │   ├── common/                  # the single materials table + base looks
-│   │   ├── worlds/                  # ocean, coral_reef, midwater, midwater_calm, open_water, tank
+│   │   ├── worlds/                  # ocean, coral_reef, hydrothermal, midwater, midwater_calm, open_water, tank
 │   │   └── objects/                 # reusable pieces: sand_floor, corals, test_tank, docking_station, jelly, ...
 │   └── data/                        # meshes/textures of environment objects and creatures
 └── MOLA_AUV/mola_auv_sim/           # same layout for LRAUV/lrauv_sim and RICKETTS/ricketts_sim
@@ -103,7 +103,17 @@ Objects carry a semantic class (`<semantic class="coral"/>` in a `<static>`/`<dy
     <ros_publisher topic="/mola_auv/front_semantic"/>
 </sensor>
 ```
-It publishes `<topic>/gt/image_raw` (ground truth class ids, `16UC1`) and `gt/image_color`, `<topic>/confidence` (per-class confidences after a softmax, `32FC<n>`, one channel per class), `<topic>/pred/image_raw` and `pred/image_color` (argmax of the noisy confidences), `<topic>/classes` (`stonefish_ros2/msg/SemanticClasses`: ids, names and colors in channel order, latched) and `camera_info`. The noise blurs class boundaries and adds smooth blobs of wrong classes, so errors look like those of a real network.
+It publishes `<topic>/gt/image_raw` (ground truth class ids, `16UC1`) and `gt/image_color`, `<topic>/confidence` (per-class confidences after a softmax, `32FC<n>`, one channel per class), `<topic>/pred/image_raw` and `pred/image_color` (argmax of the noisy confidences), `<topic>/classes` (`stonefish_ros2/msg/SemanticClasses`: ids, names and colors in channel order, plus the confusion matrix, latched) and `camera_info`. The noise blurs class boundaries and adds smooth blobs of wrong classes, so errors look like those of a real network.
+
+Networks also mislabel whole objects. The same file holds an ordered confusion table, written like the friction table of the materials: `<confusion class="sponge" as="coral" probability="0.3"/>` means that a sponge is predicted as a coral 30% of the time (coral as sponge is a separate entry). The class of each object is drawn again at the camera's noise `rate` (`<noise rate="0"/>` draws it once), and the whole mask changes class, not just some pixels. `as="background"` simulates missed objects, and `<noise confusion="false"/>` disables confusion for one camera. The ground truth is never affected.
+
+#### Bubbles and hydrothermal plumes
+Gas seeps and hydrothermal vents can be added to a world as `<bubble_source>` and `<smoke_source type="black|white">` elements (visual effects that exert no forces). Bubbles rise at their physical terminal velocity, expand as the pressure drops, dissolve (CO<sub>2</sub>), wobble and drift with the currents, and they are ray-traced with a Fresnel reflection that gives their silvery rim. Smoker plumes follow the Morton–Taylor–Turner buoyant-plume model (they widen, slow down, bend over in a current and stop at neutral buoyancy or at the surface). The world `hydrothermal` puts a Milos-like seep (14 streams of CO<sub>2</sub> bubbles from the sand), a black smoker chimney and a white smoker mound on a sand floor:
+```bash
+ros2 launch ocean_sim ocean_sim.launch.py world:=hydrothermal                       # world only
+ros2 launch mola_auv_sim mola_auv_sim_teleop.launch.py world:=hydrothermal robot_position:="-2.5 -1.5 5.8"
+```
+The reusable objects [`gas_seep.scn`](stonefish_ws/src/ocean_sim/scenarios/objects/gas_seep.scn), [`black_smoker.scn`](stonefish_ws/src/ocean_sim/scenarios/objects/black_smoker.scn) and [`white_smoker.scn`](stonefish_ws/src/ocean_sim/scenarios/objects/white_smoker.scn) take their position as include arguments. All parameters (rate, radius of the seep, number of streams, bubble size, dissolution, orifice radius, exit velocity, temperature, opacity, ...) are documented in the Stonefish docs ([`thirdparty/stonefish_lib/docs/environment.rst`](thirdparty/stonefish_lib/docs/environment.rst), "Gas seeps and hydrothermal vents").
 
 
 ### MOLA AUV: 
@@ -128,6 +138,7 @@ The loaded underwater world is selected with the ``world`` launch argument (defa
 
 I'm actively defining new underwater worlds. They are shared by all the vehicles and you can find them in [``ocean_sim/scenarios/worlds``](stonefish_ws/src/ocean_sim/scenarios/worlds) (see [Workspace structure](#workspace-structure-shared-worlds-per-robot-models)). The ones designed around MOLA are: 
 - ``coral_reef.scn``: defines a small coral reef with some coral reef restoration frames. The restoration frames contain apriltag markers to support robust localization and navigation. 
+- ``hydrothermal.scn``: a sand floor at 8 m with a shallow gas seep (like Milos), a black smoker and a white smoker (see [Bubbles and hydrothermal plumes](#bubbles-and-hydrothermal-plumes)).
 - ``tank.scn``: defines an approximated digital twing of the salt water test tank of MBARI. A prototype docking station with fiducial apriltag markers is integrated in the simulation and can be easily removed. Adittionally, lights on the side of the tanks are integrated and can be switched on/off (pressing share+options if properly configured in the teleop node). 
 
 Note that unfortunately the 3D model is currently not optimal for interacting with object with complex collision shapes (like the docking station). Now I'm focusing on the perception aspects, but I may soon investigate on how to optimize that aspect.

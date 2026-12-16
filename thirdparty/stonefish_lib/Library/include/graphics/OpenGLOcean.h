@@ -63,6 +63,7 @@ namespace sf
 	class OpenGLView;
     class OpenGLCamera;
 	class OpenGLOceanParticles;
+    class OpenGLOceanSource;
     class VelocityField;
 	
     //! A class implementing ocean simulation in OpenGL.
@@ -125,6 +126,21 @@ namespace sf
 		 \param view a pointer to the active view
 		 */
 		void DrawParticles(OpenGLView* view);
+
+        //! A method that draws the sources of fluid (bubble streams, smoker plumes).
+        /*!
+         \param view a pointer to the active view
+         */
+        void DrawSources(OpenGLView* view);
+
+        //! A method to add a source of fluid (bubbles or smoke).
+        /*!
+         \param source a pointer to the source
+         */
+        void AddSource(std::unique_ptr<OpenGLOceanSource> source);
+
+        //! A method returning the sources of fluid.
+        const std::vector<std::unique_ptr<OpenGLOceanSource>>& GetSources() const;
 
         //! A method that draws underwater particles id.
 		/*!
@@ -283,6 +299,7 @@ namespace sf
         float Sqr(float x);
         
         std::map<OpenGLView*, std::shared_ptr<OpenGLOceanParticles>> oceanParticles_;
+        std::vector<std::unique_ptr<OpenGLOceanSource>> sources_;
         glm::vec3 absorption_[64];
         glm::vec3 scattering_[64];
         OceanCurrentsUBO oceanCurrentsUBOData_;

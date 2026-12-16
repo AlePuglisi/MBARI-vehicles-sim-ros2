@@ -659,6 +659,28 @@ const std::map<unsigned short, SemanticClassInfo>& SimulationManager::GetSemanti
     return semanticClasses_;
 }
 
+void SimulationManager::DefineSemanticConfusion(unsigned short trueClass, unsigned short predictedClass, Scalar probability)
+{
+    if(trueClass == predictedClass)
+        return;
+    GLfloat p = glm::clamp((GLfloat)probability, 0.f, 1.f);
+    std::vector<std::pair<unsigned short, GLfloat>>& conf = semanticConfusion_[trueClass];
+    for(auto& c : conf)
+        if(c.first == predictedClass)
+        {
+            c.second = p;
+            return;
+        }
+    conf.push_back(std::make_pair(predictedClass, p));
+}
+
+const std::vector<std::pair<unsigned short, GLfloat>>& SimulationManager::GetSemanticConfusion(unsigned short trueClass) const
+{
+    static const std::vector<std::pair<unsigned short, GLfloat>> none;
+    auto it = semanticConfusion_.find(trueClass);
+    return it != semanticConfusion_.end() ? it->second : none;
+}
+
 NameManager* SimulationManager::GetNameManager()
 {
     return nameManager_.get();
@@ -1007,6 +1029,7 @@ void SimulationManager::DestroyScenario()
     nameManager_->ClearNames();
     materialManager_->ClearMaterialsAndFluids();
     semanticClasses_.clear();
+    semanticConfusion_.clear();
 
     if(SimulationApp::GetApp() != nullptr && SimulationApp::GetApp()->HasGraphics())
         static_cast<GraphicalSimulationApp*>(SimulationApp::GetApp())->GetGlPipeline()->GetContent()->DestroyContent();

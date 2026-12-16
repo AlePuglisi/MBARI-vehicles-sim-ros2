@@ -108,6 +108,18 @@ namespace sf
 
         //! A method returning the semantic class of the entity (0 = background/unlabelled).
         unsigned short GetSemanticClass() const;
+
+        //! A method to set the key identifying the object in semantic cameras (e.g. to treat all links of a robot as one object).
+        /*!
+         \param key the key (by default a hash of the entity name)
+         */
+        void SetInstanceKey(unsigned int key);
+
+        //! A method returning the key identifying the object in semantic cameras.
+        unsigned int GetInstanceKey() const;
+
+        //! A static method computing a key from a name (FNV-1a hash).
+        static unsigned int HashName(std::string_view name);
         
         //! A method returning the type of the entity.
         virtual EntityType GetType() const = 0;
@@ -132,5 +144,6 @@ namespace sf
         bool renderable_;
         std::string name_;
         unsigned short semanticClass_;
+        unsigned int instanceKey_;
     };
 }

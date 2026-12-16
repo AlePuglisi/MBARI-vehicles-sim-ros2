@@ -151,7 +151,7 @@ Topics (under the topic of the ``ros_publisher``):
 -  ``gt/image_raw``, ``pred/image_raw``: ground truth and predicted class IDs, ``sensor_msgs::msg::Image`` (``16UC1``)
 -  ``gt/image_color``, ``pred/image_color``: color masks, ``sensor_msgs::msg::Image`` (``rgb8``)
 -  ``confidence``: confidences of the classes, ``sensor_msgs::msg::Image`` (``32FC<n>``, one channel per class)
--  ``classes``: IDs, names and colors of the classes, in the order of the confidence channels, ``stonefish_ros2::msg::SemanticClasses`` (latched: transient local durability)
+-  ``classes``: IDs, names and colors of the classes, in the order of the confidence channels, and the matrix of the confusion of whole objects between them (``confusion``, n × n, row-major: probability that an object of class ``ids[i]`` is predicted as ``ids[j]``), ``stonefish_ros2::msg::SemanticClasses`` (latched: transient local durability)
 -  ``camera_info``: ``sensor_msgs::msg::CameraInfo``
 
 All images of a frame have the same time stamp. The images are only filled and published when they have subscribers.

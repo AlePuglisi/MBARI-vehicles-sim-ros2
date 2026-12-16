@@ -187,6 +187,7 @@ std::vector<Renderable> Rudder::Render()
     item.materialName = rudder_->GetMaterial().name;
     item.objectId = rudder_->GetGraphicalObject();
     item.classId = attach_ != nullptr ? attach_->GetSemanticClass() : 0; //Part of the body it is attached to
+    item.instanceKey = attach_ != nullptr ? attach_->GetInstanceKey() : 0;
     item.lookId = dm_ == DisplayMode::GRAPHICAL ? rudder_->GetLook() : -1;
 	item.model = glMatrixFromTransform(rudderTrans);
     items.push_back(item);

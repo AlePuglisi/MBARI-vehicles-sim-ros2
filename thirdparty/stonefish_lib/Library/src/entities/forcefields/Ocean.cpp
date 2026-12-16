@@ -109,6 +109,20 @@ void Ocean::SetWaterType(Scalar jerlov)
     }
 }
 
+void Ocean::AddBubbleSource(std::string_view name, const Transform& origin, const BubbleSourceParams& params)
+{
+    if(glOcean_ == nullptr) //Visual effect only
+        return;
+    glOcean_->AddSource(std::make_unique<OpenGLBubbleSource>(name, glMatrixFromTransform(origin), params));
+}
+
+void Ocean::AddSmokeSource(std::string_view name, const Transform& origin, const SmokeSourceParams& params)
+{
+    if(glOcean_ == nullptr) //Visual effect only
+        return;
+    glOcean_->AddSource(std::make_unique<OpenGLSmokeSource>(name, glMatrixFromTransform(origin), params));
+}
+
 void Ocean::SetParticles(bool enabled)
 {
     if(glOcean_ != nullptr)

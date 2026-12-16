@@ -36,6 +36,7 @@ namespace sf
 
 GLuint OpenGLSemanticCamera::instances = 0;
 std::unique_ptr<GLSLShader> OpenGLSemanticCamera::semanticOutputShader;
+std::unique_ptr<GLSLShader> OpenGLSemanticCamera::semanticIdShader;
 
 OpenGLSemanticCamera::OpenGLSemanticCamera(glm::vec3 eyePosition, glm::vec3 direction, glm::vec3 cameraUp,
                                            GLint originX, GLint originY, GLint width, GLint height,
@@ -49,6 +50,7 @@ OpenGLSemanticCamera::OpenGLSemanticCamera(glm::vec3 eyePosition, glm::vec3 dire
     boundary_ = 16.f;
     noiseRate_ = 1.f;
     seed_ = 0x2545F491u + 0x9E3779B9u * instances++; //Different noise for every camera, the same in every run
+    confusion_ = true;
     channelTex_ = 0;
     classesTex_ = 0;
     paletteTex_ = 0;
@@ -59,6 +61,7 @@ OpenGLSemanticCamera::OpenGLSemanticCamera(glm::vec3 eyePosition, glm::vec3 dire
     confSize_ = 0;
 
     glm::uvec3 size(viewportWidth_, viewportHeight_, 0);
+    gtTex_ = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, size, GL_R16UI, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL, FilteringMode::NEAREST, false);
     predTex_ = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, size, GL_R16UI, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL, FilteringMode::NEAREST, false);
     gtColorTex_ = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, size, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, NULL, FilteringMode::NEAREST, false);
     predColorTex_ = OpenGLContent::GenerateTexture(GL_TEXTURE_2D, size, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, NULL, FilteringMode::NEAREST, false);
@@ -66,6 +69,7 @@ OpenGLSemanticCamera::OpenGLSemanticCamera(glm::vec3 eyePosition, glm::vec3 dire
 
 OpenGLSemanticCamera::~OpenGLSemanticCamera()
 {
+    glDeleteTextures(1, &gtTex_);
     glDeleteTextures(1, &predTex_);
     glDeleteTextures(1, &gtColorTex_);
     glDeleteTextures(1, &predColorTex_);
@@ -112,6 +116,39 @@ void OpenGLSemanticCamera::SetClasses(const std::vector<unsigned short>& classes
 const std::vector<unsigned short>& OpenGLSemanticCamera::GetClasses() const
 {
     return classes_;
+}
+
+void OpenGLSemanticCamera::SetConfusion(bool enabled)
+{
+    confusion_ = enabled;
+}
+
+bool OpenGLSemanticCamera::GetConfusion() const
+{
+    return confusion_;
+}
+
+unsigned short OpenGLSemanticCamera::PredictedClass(unsigned short classId, unsigned int instanceKey, GLfloat time) const
+{
+    if(!confusion_)
+        return classId;
+    const auto& conf = SimulationApp::GetApp()->GetSimulationManager()->GetSemanticConfusion(classId);
+    if(conf.empty())
+        return classId;
+
+    //The draw is redone at the noise rate (with a phase different for every object), fixed if the rate is zero
+    auto hash = [](GLuint h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; };
+    GLuint h = hash(instanceKey ^ seed_);
+    GLfloat phase = (GLfloat)(h & 0xFFFFu) / 65536.f;
+    GLuint slot = noiseRate_ > 0.f ? (GLuint)floorf(time * noiseRate_ + phase) : 0u;
+    GLfloat u = (GLfloat)(hash(h + 0x9E3779B9u * (slot + 1u) + classId) >> 8) / 16777216.f; //[0,1)
+    for(const auto& c : conf)
+    {
+        if(u < c.second)
+            return c.first;
+        u -= c.second;
+    }
+    return classId;
 }
 
 void OpenGLSemanticCamera::SetNoise(GLfloat uncertainty, GLfloat scale, GLfloat boundary, GLfloat rate)
@@ -223,14 +260,20 @@ void OpenGLSemanticCamera::UpdateTransform()
 
 void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
 {
-    //Classes of the confidence channels: background and all classes present in the scene, unless defined
+    //Classes of the confidence channels: background, all classes present in the scene and the classes they can be confused with, unless defined
     if(!classesDefined_)
     {
+        SimulationManager* sm = SimulationApp::GetApp()->GetSimulationManager();
         std::set<unsigned short> ids;
         ids.insert(0);
         for(size_t i=0; i<objects.size(); ++i)
             if(objects[i].type == RenderableType::SOLID && objects[i].objectId >= 0)
+            {
                 ids.insert(objects[i].classId);
+                if(confusion_)
+                    for(const auto& c : sm->GetSemanticConfusion(objects[i].classId))
+                        ids.insert(c.first);
+            }
         SetClasses(std::vector<unsigned short>(ids.begin(), ids.end()));
     }
     if(classDataOutdated_)
@@ -240,42 +283,41 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
     content->SetCurrentView(this);
     content->SetDrawingMode(DrawingMode::RAW);
 
-    //Class id output (particles are not drawn: they are not labelled, the objects behind them are)
+    //Class id output: ground truth (attachment 0) and class predicted for each object after confusion (attachment 1)
+    //Particles are not drawn: they are not labelled, the objects behind them are
+    SimulationManager* sm = SimulationApp::GetApp()->GetSimulationManager();
+    GLfloat time = (GLfloat)sm->GetSimulationTime();
     OpenGLState::BindFramebuffer(renderFBO_);
     OpenGLState::Viewport(0, 0, viewportWidth_, viewportHeight_);
-    glDrawBuffer(GL_COLOR_ATTACHMENT0);
+    GLenum drawBuffers[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glDrawBuffers(2, drawBuffers);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glm::mat4 VP = GetProjectionMatrix() * GetViewMatrix();
 
-    segmentationCameraOutputShader->Use();
-    segmentationCameraOutputShader->SetUniform("FC", GetLogDepthConstant());
+    semanticIdShader->Use();
+    semanticIdShader->SetUniform("FC", GetLogDepthConstant());
     for(size_t i=0; i<objects.size(); ++i)
     {
         if(objects[i].type != RenderableType::SOLID || objects[i].objectId < 0)
             continue;
-        segmentationCameraOutputShader->SetUniform("MVP", VP * objects[i].model);
-        segmentationCameraOutputShader->SetUniform("M", objects[i].model);
-        segmentationCameraOutputShader->SetUniform("objectId", (GLuint)objects[i].classId);
+        semanticIdShader->SetUniform("MVP", VP * objects[i].model);
+        semanticIdShader->SetUniform("M", objects[i].model);
+        semanticIdShader->SetUniform("classId", (GLuint)objects[i].classId);
+        semanticIdShader->SetUniform("predictedId", (GLuint)PredictedClass(objects[i].classId, objects[i].instanceKey, time));
         content->DrawObject(objects[i].objectId, -1, objects[i].model);
     }
-
-    //Flip image (row 0 = top of the image)
-    glDrawBuffer(GL_COLOR_ATTACHMENT1);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, renderSegTex_[0]);
-    flipShader->Use();
-    flipShader->SetUniform("texSource", TEX_POSTPROCESS1);
-    content->DrawSAQ();
+    glDrawBuffer(GL_COLOR_ATTACHMENT0);
     OpenGLState::BindFramebuffer(0);
 
-    //Simulated network output: confidences, argmax and color masks
-    SimulationManager* sm = SimulationApp::GetApp()->GetSimulationManager();
-    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, renderSegTex_[1]);
+    //Simulated network output: confidences, argmax and color masks (images flipped: row 0 = top of the image)
+    OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, renderSegTex_[0]);
+    OpenGLState::BindTexture(TEX_POSTPROCESS5, GL_TEXTURE_2D, renderSegTex_[1]);
     OpenGLState::BindTexture(TEX_POSTPROCESS2, GL_TEXTURE_2D, channelTex_);
     OpenGLState::BindTexture(TEX_POSTPROCESS3, GL_TEXTURE_2D, classesTex_);
     OpenGLState::BindTexture(TEX_POSTPROCESS4, GL_TEXTURE_2D, paletteTex_);
     semanticOutputShader->Use();
     semanticOutputShader->SetUniform("texGT", TEX_POSTPROCESS1);
+    semanticOutputShader->SetUniform("texPredBase", TEX_POSTPROCESS5);
     semanticOutputShader->SetUniform("texChannel", TEX_POSTPROCESS2);
     semanticOutputShader->SetUniform("texClasses", TEX_POSTPROCESS3);
     semanticOutputShader->SetUniform("texPalette", TEX_POSTPROCESS4);
@@ -283,16 +325,18 @@ void OpenGLSemanticCamera::ComputeOutput(std::vector<Renderable>& objects)
     semanticOutputShader->SetUniform("uncertainty", uncertainty_);
     semanticOutputShader->SetUniform("noiseScale", noiseScale_);
     semanticOutputShader->SetUniform("boundary", boundary_);
-    semanticOutputShader->SetUniform("noiseTime", (GLfloat)(sm->GetSimulationTime() * noiseRate_));
+    semanticOutputShader->SetUniform("noiseTime", time * noiseRate_);
     semanticOutputShader->SetUniform("seed", seed_);
     glBindImageTexture(0, predTex_, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16UI);
     glBindImageTexture(1, gtColorTex_, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
     glBindImageTexture(2, predColorTex_, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
+    glBindImageTexture(3, gtTex_, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16UI);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_SEMANTIC_CONF, confSSBO_);
     glDispatchCompute((viewportWidth_ + 15)/16, (viewportHeight_ + 15)/16, 1);
     glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, SSBO_SEMANTIC_CONF, 0);
     OpenGLState::UseProgram(0);
+    OpenGLState::UnbindTexture(TEX_POSTPROCESS5);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS4);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS3);
     OpenGLState::UnbindTexture(TEX_POSTPROCESS2);
@@ -325,7 +369,7 @@ void OpenGLSemanticCamera::DrawLDR(GLuint destinationFBO, bool updated)
     if(camera_ != nullptr && updated && confPBO_ != 0)
     {
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, renderSegTex_[1]);
+        OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, gtTex_);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, outputPBO_);
         glGetTexImage(GL_TEXTURE_2D, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
         OpenGLState::BindTexture(TEX_POSTPROCESS1, GL_TEXTURE_2D, gtColorTex_);
@@ -357,6 +401,7 @@ void OpenGLSemanticCamera::Init()
     sources.push_back(GLSLSource(GL_COMPUTE_SHADER, "semanticConfidence.comp"));
     semanticOutputShader = std::make_unique<GLSLShader>(sources);
     semanticOutputShader->AddUniform("texGT", ParameterType::INT);
+    semanticOutputShader->AddUniform("texPredBase", ParameterType::INT);
     semanticOutputShader->AddUniform("texChannel", ParameterType::INT);
     semanticOutputShader->AddUniform("texClasses", ParameterType::INT);
     semanticOutputShader->AddUniform("texPalette", ParameterType::INT);
@@ -367,11 +412,19 @@ void OpenGLSemanticCamera::Init()
     semanticOutputShader->AddUniform("noiseTime", ParameterType::FLOAT);
     semanticOutputShader->AddUniform("seed", ParameterType::UINT);
     semanticOutputShader->BindShaderStorageBlock("Confidence", SSBO_SEMANTIC_CONF);
+
+    semanticIdShader = std::make_unique<GLSLShader>("semantic.frag", "segmentation.vert");
+    semanticIdShader->AddUniform("MVP", ParameterType::MAT4);
+    semanticIdShader->AddUniform("M", ParameterType::MAT4);
+    semanticIdShader->AddUniform("FC", ParameterType::FLOAT);
+    semanticIdShader->AddUniform("classId", ParameterType::UINT);
+    semanticIdShader->AddUniform("predictedId", ParameterType::UINT);
 }
 
 void OpenGLSemanticCamera::Destroy()
 {
     semanticOutputShader.reset();
+    semanticIdShader.reset();
 }
 
 }

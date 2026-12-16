@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		Black smoker: a sulfide chimney venting hot (350 degC), fast fluid that turns black when metal sulfides
+		precipitate. Include with the position of the chimney base on the floor:
+			<include file="$(find ocean_sim)/scenarios/objects/black_smoker.scn">
+				<arg name="name" value="BlackSmoker"/>
+				<arg name="x" value="3.0"/> <arg name="y" value="-1.5"/> <arg name="floor" value="8.0"/>
+			</include>
+		The chimney is 2 m high (base sunk 0.1 m in the floor); the plume (<smoke_source>) starts at its top.
+		Requires the stonefish_lib in this repository (<smoke_source> is ignored by other builds).
+	-->
+	<looks>
+		<look name="hydrothermal_sulfide" rgb="0.22 0.19 0.16" roughness="0.95"/>
+	</looks>
+
+	<static name="$(arg name)_Base" type="cylinder">
+		<dimensions radius="0.35" height="1.2"/>
+		<material name="Neutral"/>
+		<look name="hydrothermal_sulfide"/>
+		<semantic class="hydrothermal_vent"/>
+		<world_transform xyz="$(arg x) $(arg y) ${$(arg floor) - 0.5}" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<static name="$(arg name)_Stack" type="cylinder">
+		<dimensions radius="0.15" height="1.0"/>
+		<material name="Neutral"/>
+		<look name="hydrothermal_sulfide"/>
+		<semantic class="hydrothermal_vent"/>
+		<world_transform xyz="$(arg x) $(arg y) ${$(arg floor) - 1.6}" rpy="0.0 0.0 0.0"/>
+	</static>
+
+	<smoke_source name="$(arg name)" type="black" radius="0.06" velocity="1.0" temperature="350">
+		<world_transform xyz="$(arg x) $(arg y) ${$(arg floor) - 2.1}" rpy="0.0 0.0 0.0"/>
+	</smoke_source>
+</scenario>

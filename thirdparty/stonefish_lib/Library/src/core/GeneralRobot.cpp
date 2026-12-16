@@ -71,8 +71,13 @@ void GeneralRobot::DefineLinks(std::unique_ptr<SolidEntity> baseLink, std::vecto
     detachedLinks_.insert(detachedLinks_.end(), std::make_move_iterator(otherLinks.begin()), std::make_move_iterator(otherLinks.end()));
 
     // Save pointers to links only referencing the memory managed originals
+    // All links are one object for the semantic cameras
+    unsigned int key = Entity::HashName(GetName());
     for (size_t i = 0; i < detachedLinks_.size(); ++i)
+    {
         links_.push_back(detachedLinks_[i].get());
+        detachedLinks_[i]->SetInstanceKey(key);
+    }
 }
         
 void GeneralRobot::BuildKinematicStructure()

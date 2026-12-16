@@ -46,6 +46,7 @@ SemanticCamera::SemanticCamera(std::string_view uniqueName, unsigned int resolut
     noiseScale_ = glm::max((GLfloat)resolutionX/16.f, 4.f);
     boundary_ = glm::max((GLfloat)resolutionX/40.f, 2.f);
     noiseRate_ = 1.f;
+    confusion_ = true;
 }
 
 void* SemanticCamera::GetImageDataPointer(unsigned int index)
@@ -99,10 +100,24 @@ void SemanticCamera::SetNoiseParameters(Scalar scale, Scalar boundary, Scalar ra
     UpdateNoise();
 }
 
+void SemanticCamera::SetConfusion(bool enabled)
+{
+    confusion_ = enabled;
+    UpdateNoise();
+}
+
+bool SemanticCamera::GetConfusion() const
+{
+    return confusion_;
+}
+
 void SemanticCamera::UpdateNoise()
 {
     if(glCamera_ != nullptr)
+    {
         glCamera_->SetNoise(uncertainty_, noiseScale_, boundary_, noiseRate_);
+        glCamera_->SetConfusion(confusion_);
+    }
 }
 
 VisionSensorType SemanticCamera::GetVisionSensorType() const
@@ -195,6 +210,7 @@ ConstructInfo SemanticCamera::GetConstructInfo()
     node.attributes.insert({"scale", {ConstructInfoValueType::SCALAR, true}});
     node.attributes.insert({"boundary", {ConstructInfoValueType::SCALAR, true}});
     node.attributes.insert({"rate", {ConstructInfoValueType::SCALAR, true}});
+    node.attributes.insert({"confusion", {ConstructInfoValueType::BOOL, true}});
     info.nodes.insert({"noise", node});
 
     // Classes of the confidence channels (ids or names, separated by spaces or commas)
@@ -233,6 +249,8 @@ std::unique_ptr<SemanticCamera> SemanticCamera::Construct(std::string_view uniqu
     Scalar boundary = noise.at("boundary").valid ? std::get<Scalar>(noise.at("boundary").value) : Scalar(cam->boundary_);
     Scalar rate = noise.at("rate").valid ? std::get<Scalar>(noise.at("rate").value) : Scalar(cam->noiseRate_);
     cam->SetNoiseParameters(scale, boundary, rate);
+    if(noise.at("confusion").valid)
+        cam->SetConfusion(std::get<bool>(noise.at("confusion").value));
 
     // Classes (optional)
     const ConstructInfoValue& ids = info.nodes.at("classes").attributes.at("ids");

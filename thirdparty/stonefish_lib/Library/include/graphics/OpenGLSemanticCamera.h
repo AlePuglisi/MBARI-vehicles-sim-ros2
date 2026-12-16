@@ -97,6 +97,15 @@ namespace sf
          */
         void SetNoise(GLfloat uncertainty, GLfloat scale, GLfloat boundary, GLfloat rate);
 
+        //! A method to enable the confusion of whole objects between classes (defined with SimulationManager::DefineSemanticConfusion).
+        /*!
+         \param enabled a flag indicating if the confusion is simulated
+         */
+        void SetConfusion(bool enabled);
+
+        //! A method informing if the confusion of whole objects between classes is simulated.
+        bool GetConfusion() const;
+
         //! A method returning the type of the view.
         ViewType GetType() const override;
 
@@ -108,6 +117,7 @@ namespace sf
 
     private:
         void UpdateClassData();
+        unsigned short PredictedClass(unsigned short classId, unsigned int instanceKey, GLfloat time) const;
 
         std::vector<unsigned short> classes_;
         bool classesDefined_;
@@ -117,6 +127,8 @@ namespace sf
         GLfloat boundary_;
         GLfloat noiseRate_;
         GLuint seed_;
+        bool confusion_;
+        GLuint gtTex_;
         GLuint predTex_;
         GLuint gtColorTex_;
         GLuint predColorTex_;
@@ -130,5 +142,6 @@ namespace sf
         GLsizeiptr confSize_;
         static GLuint instances;
         static std::unique_ptr<GLSLShader> semanticOutputShader;
+        static std::unique_ptr<GLSLShader> semanticIdShader;
     };
 }

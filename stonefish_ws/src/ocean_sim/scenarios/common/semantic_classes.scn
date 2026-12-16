@@ -21,5 +21,16 @@
 		<class id="11" name="clam" rgb="0 128 128"/>
 		<class id="12" name="restoration_frame" rgb="0 0 255"/>
 		<class id="13" name="fiducial_marker" rgb="0 255 0"/>
+		<class id="14" name="hydrothermal_vent" rgb="139 69 19"/>
+		<!--
+			Confusion between classes, as made by a segmentation network: probability that a whole object
+			of 'class' is predicted as 'as' (ordered: sponge as coral is not coral as sponge). The probabilities
+			of one class should sum to at most 1; the rest is the probability of a correct prediction.
+			The draw is redone for every object at the camera's noise rate (<noise rate=".."/>, 0 = once),
+			and it can be disabled per camera with <noise confusion="false"/>. "background" simulates missed objects.
+		-->
+		<confusion_table>
+			<confusion class="sponge" as="coral" probability="0.3"/>
+		</confusion_table>
 	</semantic_classes>
 </scenario>

@@ -97,6 +97,12 @@ void FeatherstoneRobot::DefineLinks(std::unique_ptr<SolidEntity> baseLink, std::
     links_.push_back(baseLink.get()); // Save pointer to base link
     detachedLinks_ = std::move(otherLinks);
 
+    // All links are one object for the semantic cameras
+    unsigned int key = Entity::HashName(GetName());
+    baseLink->SetInstanceKey(key);
+    for(size_t i = 0; i < detachedLinks_.size(); ++i)
+        detachedLinks_[i]->SetInstanceKey(key);
+
     // This is later encapsulated in a unique_ptr
     dynamics_ = new FeatherstoneEntity(name_ + "_Dynamics", (unsigned short)detachedLinks_.size() + 1, std::move(baseLink), fixed_);
     dynamics_->SetSelfCollision(selfCollision);

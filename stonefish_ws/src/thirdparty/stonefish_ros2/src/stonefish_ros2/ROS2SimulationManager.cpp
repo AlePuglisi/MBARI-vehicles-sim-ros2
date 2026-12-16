@@ -23,6 +23,7 @@
 //  Copyright (c) 2023-2026 Patryk Cieslak. All rights reserved.
 //
 
+#include <algorithm>
 #include "stonefish_ros2/ROS2SimulationManager.h"
 #include "stonefish_ros2/ROS2ScenarioParser.h"
 #include "stonefish_ros2/ROS2Interface.h"
@@ -980,6 +981,23 @@ void ROS2SimulationManager::SemanticCameraImageReady(SemanticCamera* cam)
             color.b = c.b;
             color.a = 1.f;
             cls.colors.push_back(color);
+        }
+        //Confusion matrix (a confusion with a class that is not a channel keeps the true class)
+        size_t n = classes.size();
+        cls.confusion.assign(n * n, 0.f);
+        for(size_t i=0; i<n; ++i)
+        {
+            float diag = 1.f;
+            if(cam->GetConfusion())
+                for(const auto& c : GetSemanticConfusion(classes[i]))
+                {
+                    auto it = std::find(classes.begin(), classes.end(), c.first);
+                    if(it == classes.end())
+                        continue;
+                    cls.confusion[i * n + (it - classes.begin())] = c.second;
+                    diag -= c.second;
+                }
+            cls.confusion[i * n + i] = diag;
         }
         std::static_pointer_cast<rclcpp::Publisher<stonefish_ros2::msg::SemanticClasses>>(pubs_.at(cam->GetName() + "/classes"))->publish(cls);
 

@@ -85,6 +85,7 @@
 #define SSBO_QTREE_INDIRECT     ((GLuint)9)
 #define SSBO_QTREE_SIZE         ((GLuint)10)
 #define SSBO_SEMANTIC_CONF      ((GLuint)11)
+#define SSBO_OCEAN_SOURCE       ((GLuint)12)
 
 //Light params
 #define MAX_POINT_LIGHTS        ((GLint)32)
@@ -520,6 +521,7 @@ namespace sf
         int lookId;
         int objectId;
         unsigned short classId; //Semantic class (0 = background/unlabelled)
+        unsigned int instanceKey; //Object identity for semantic cameras (whole robots and compound bodies share one)
         std::string materialName;
         glm::mat4 model;
         glm::vec3 cor;
@@ -534,6 +536,7 @@ namespace sf
             lookId = -1;
             objectId = -1;
             classId = 0;
+            instanceKey = 0;
             materialName = "";
             model = glm::mat4(1.f);
             cor = glm::vec3(0.f);

@@ -29,6 +29,7 @@
 #include "core/MaterialManager.h"
 #include "entities/ForcefieldEntity.h"
 #include "graphics/OpenGLOcean.h"
+#include "graphics/OpenGLOceanSources.h"
 #include "actuators/Actuator.h"
 
 namespace sf
@@ -163,6 +164,22 @@ namespace sf
 
         //! A method returning the amplitude of the in-place oscillation of a static ocean surface.
         Scalar GetStaticOscillation() const;
+
+        //! A method to add a gas seep: streams of bubbles rising from the floor (visual effect).
+        /*!
+         \param name the name of the source
+         \param origin the position and orientation of the seep in the world frame (streams distributed in its XY plane)
+         \param params the parameters of the seep
+         */
+        void AddBubbleSource(std::string_view name, const Transform& origin, const BubbleSourceParams& params);
+
+        //! A method to add a hydrothermal vent: a buoyant plume of smoke (visual effect).
+        /*!
+         \param name the name of the source
+         \param origin the position of the orifice in the world frame (the plume rises vertically)
+         \param params the parameters of the vent
+         */
+        void AddSmokeSource(std::string_view name, const Transform& origin, const SmokeSourceParams& params);
 
         //! A method returning the type of the water.
         Scalar GetWaterType() const;

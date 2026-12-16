@@ -44,6 +44,7 @@
 #include "graphics/OpenGLAtmosphere.h"
 #include "graphics/OpenGLLight.h"
 #include "graphics/OpenGLOceanParticles.h"
+#include "graphics/OpenGLOceanSources.h"
 #include "utils/SystemUtil.hpp"
 #include "entities/forcefields/Ocean.h"
 #include "entities/forcefields/Atmosphere.h"
@@ -71,6 +72,7 @@ OpenGLPipeline::OpenGLPipeline(RenderSettings s, HelperSettings h) : rSettings_(
     OpenGLEventBasedCamera::Init();
     OpenGLSonar::Init();
     OpenGLOceanParticles::Init();
+    OpenGLOceanSource::Init();
     content_ = std::make_unique<OpenGLContent>();
     
     //Create display framebuffer
@@ -103,6 +105,7 @@ OpenGLPipeline::~OpenGLPipeline()
     OpenGLEventBasedCamera::Destroy();
     OpenGLSonar::Destroy();
     OpenGLOceanParticles::Destroy();
+    OpenGLOceanSource::Destroy();
     OpenGLLight::Destroy();
     
     glDeleteTextures(1, &screenTex_);
@@ -663,8 +666,9 @@ void OpenGLPipeline::Render(SimulationManager* sim)
                         //Draw bloom effect simulating scattering
                         //camera->DrawBloom((GLfloat)ocean->getWaterType());
 
-                        //Suspended particles only below surface
+                        //Sources of fluid (bubbles, smoke) and suspended particles only below surface
                         glDepthMask(GL_FALSE);
+                        glOcean->DrawSources(camera);
                         glOcean->DrawParticles(camera);
                         glDepthMask(GL_TRUE);
                         

@@ -305,6 +305,7 @@ std::vector<Renderable> AnimatedEntity::Render()
             item.materialName = mat_.name;
             item.objectId = dm_ == DisplayMode::GRAPHICAL ? graObjectId_ : phyObjectId_;
             item.classId = GetSemanticClass();
+            item.instanceKey = GetInstanceKey();
             item.lookId = dm_ == DisplayMode::GRAPHICAL ? lookId_ : -1;
             items.push_back(item);
         }

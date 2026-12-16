@@ -46,6 +46,8 @@
 #include "entities/solids/Compound.h"
 #include "entities/forcefields/Uniform.h"
 #include "entities/forcefields/Jet.h"
+#include "entities/forcefields/Ocean.h"
+#include "graphics/OpenGLOceanSources.h"
 #include "entities/FeatherstoneEntity.h"
 #include "entities/CableEntity.h"
 #include "sensors/scalar/LinkSensor.h"
@@ -190,6 +192,16 @@ bool ScenarioParser::Parse(std::string filename)
         }
         element = element->NextSiblingElement("semantic_classes");
     }
+    element = root->FirstChildElement("semantic_classes"); //Confusions after all classes
+    while(element != nullptr)
+    {
+        if(!ParseSemanticConfusion(element))
+        {
+            log.Print(MessageType::ERROR, "Semantic class confusion not properly defined!");
+            return false;
+        }
+        element = element->NextSiblingElement("semantic_classes");
+    }
         
     //Load static objects (optional)
     element = root->FirstChildElement("static");
@@ -201,6 +213,28 @@ bool ScenarioParser::Parse(std::string filename)
             return false;
         }
         element = element->NextSiblingElement("static");
+    }
+
+    //Load sources of fluid in the ocean (optional, visual effects)
+    element = root->FirstChildElement("bubble_source");
+    while(element != nullptr)
+    {
+        if(!ParseBubbleSource(element))
+        {
+            log.Print(MessageType::ERROR, "Bubble source not properly defined!");
+            return false;
+        }
+        element = element->NextSiblingElement("bubble_source");
+    }
+    element = root->FirstChildElement("smoke_source");
+    while(element != nullptr)
+    {
+        if(!ParseSmokeSource(element))
+        {
+            log.Print(MessageType::ERROR, "Smoke source not properly defined!");
+            return false;
+        }
+        element = element->NextSiblingElement("smoke_source");
     }
 
     //Load animated bodys (optional)
@@ -1009,6 +1043,182 @@ bool ScenarioParser::ParseSemanticClasses(XMLElement* element)
         log.Print(MessageType::INFO, "Semantic class %d '%s' defined.", id, nameStr.c_str());
         item = item->NextSiblingElement("class");
     }
+    return true;
+}
+
+bool ScenarioParser::ParseSemanticConfusion(XMLElement* element)
+{
+    //Class reference: id or name of a defined class
+    auto findClass = [&](const char* str, unsigned short& id) -> bool
+    {
+        std::string s(str);
+        char* end = nullptr;
+        long n = strtol(s.c_str(), &end, 10);
+        if(!s.empty() && *end == '\0' && n >= 0 && n <= 65535)
+        {
+            id = (unsigned short)n;
+            return true;
+        }
+        return sm_->FindSemanticClass(s, id);
+    };
+
+    XMLElement* table = element->FirstChildElement("confusion_table");
+    while(table != nullptr)
+    {
+        std::map<unsigned short, double> sums;
+        XMLElement* item = table->FirstChildElement("confusion");
+        while(item != nullptr)
+        {
+            const char* cls = nullptr;
+            const char* as = nullptr;
+            double p;
+            if(item->QueryStringAttribute("class", &cls) != XML_SUCCESS
+               || item->QueryStringAttribute("as", &as) != XML_SUCCESS
+               || item->QueryAttribute("probability", &p) != XML_SUCCESS)
+            {
+                log.Print(MessageType::ERROR, "Confusion of semantic classes needs attributes 'class', 'as' and 'probability'!");
+                return false;
+            }
+            unsigned short id1, id2;
+            if(!findClass(cls, id1) || !findClass(as, id2))
+                log.Print(MessageType::WARNING, "Confusion of semantic class '%s' as '%s' ignored (class not defined).", cls, as);
+            else if(id1 == id2 || p <= 0.0)
+                log.Print(MessageType::WARNING, "Confusion of semantic class '%s' as '%s' ignored (same class or zero probability).", cls, as);
+            else
+            {
+                sm_->DefineSemanticConfusion(id1, id2, p);
+                sums[id1] += std::min(p, 1.0);
+                log.Print(MessageType::INFO, "Semantic class '%s' confused as '%s' with probability %1.3lf.", cls, as, std::min(p, 1.0));
+            }
+            item = item->NextSiblingElement("confusion");
+        }
+        for(const auto& s : sums)
+            if(s.second > 1.0 + 1e-6)
+                log.Print(MessageType::WARNING, "Confusion probabilities of semantic class %u sum to %1.3lf > 1 - the last ones are cut.", s.first, s.second);
+        table = table->NextSiblingElement("confusion_table");
+    }
+    return true;
+}
+
+bool ScenarioParser::ParseBubbleSource(XMLElement* element)
+{
+    const char* name = nullptr;
+    if(element->QueryStringAttribute("name", &name) != XML_SUCCESS)
+    {
+        log.Print(MessageType::ERROR, "Name of bubble source not defined!");
+        return false;
+    }
+    Transform origin;
+    XMLElement* item;
+    if((item = element->FirstChildElement("world_transform")) == nullptr || !ParseTransform(item, origin))
+    {
+        log.Print(MessageType::ERROR, "Transform of bubble source '%s' not properly defined!", name);
+        return false;
+    }
+    if(sm_->GetOcean() == nullptr)
+    {
+        log.Print(MessageType::WARNING, "Bubble source '%s' ignored (ocean not enabled).", name);
+        return true;
+    }
+
+    BubbleSourceParams params;
+    double v;
+    unsigned int u;
+    if(element->QueryAttribute("rate", &v) == XML_SUCCESS) params.rate = Scalar(v);
+    if(element->QueryAttribute("radius", &v) == XML_SUCCESS) params.radius = Scalar(v);
+    if(element->QueryAttribute("streams", &u) == XML_SUCCESS) params.streams = u;
+    if(element->QueryAttribute("bubble_radius", &v) == XML_SUCCESS) params.bubbleRadius = Scalar(v);
+    if(element->QueryAttribute("radius_spread", &v) == XML_SUCCESS) params.radiusSpread = Scalar(v);
+    if(element->QueryAttribute("variability", &v) == XML_SUCCESS) params.variability = Scalar(v);
+    if(element->QueryAttribute("dissolution", &v) == XML_SUCCESS) params.dissolution = Scalar(v);
+    if(element->QueryAttribute("turbulence", &v) == XML_SUCCESS) params.turbulence = Scalar(v);
+    if(element->QueryAttribute("max_bubbles", &u) == XML_SUCCESS) params.maxBubbles = u;
+    if(element->QueryAttribute("seed", &u) == XML_SUCCESS) params.seed = u;
+    if(params.rate <= Scalar(0) || params.streams == 0 || params.bubbleRadius <= Scalar(0))
+    {
+        log.Print(MessageType::ERROR, "Bubble source '%s' needs positive 'rate', 'streams' and 'bubble_radius'!", name);
+        return false;
+    }
+
+    Fluid water = sm_->GetOcean()->GetLiquid();
+    log.Print(MessageType::INFO, "Bubble source '%s': %u streams, %1.1lf bubbles/s each, bubble radius %1.1lf mm (rise velocity %1.2lf m/s).",
+              name, params.streams, (double)params.rate, (double)params.bubbleRadius * 1000.0,
+              (double)OpenGLBubbleSource::TerminalVelocity((GLfloat)params.bubbleRadius,
+                                                            water.density > Scalar(0) ? (GLfloat)water.density : 1025.f,
+                                                            water.viscosity > Scalar(0) ? (GLfloat)water.viscosity : 1.08e-3f));
+    sm_->GetOcean()->AddBubbleSource(name, origin, params);
+    return true;
+}
+
+bool ScenarioParser::ParseSmokeSource(XMLElement* element)
+{
+    const char* name = nullptr;
+    if(element->QueryStringAttribute("name", &name) != XML_SUCCESS)
+    {
+        log.Print(MessageType::ERROR, "Name of smoke source not defined!");
+        return false;
+    }
+    Transform origin;
+    XMLElement* item;
+    if((item = element->FirstChildElement("world_transform")) == nullptr || !ParseTransform(item, origin))
+    {
+        log.Print(MessageType::ERROR, "Transform of smoke source '%s' not properly defined!", name);
+        return false;
+    }
+    if(sm_->GetOcean() == nullptr)
+    {
+        log.Print(MessageType::WARNING, "Smoke source '%s' ignored (ocean not enabled).", name);
+        return true;
+    }
+
+    SmokeType type = SmokeType::BLACK;
+    const char* typeStr = nullptr;
+    if(element->QueryStringAttribute("type", &typeStr) == XML_SUCCESS)
+    {
+        std::string t(typeStr);
+        if(t == "white")
+            type = SmokeType::WHITE;
+        else if(t != "black")
+        {
+            log.Print(MessageType::ERROR, "Unknown type '%s' of smoke source '%s' (black or white)!", typeStr, name);
+            return false;
+        }
+    }
+    SmokeSourceParams params(type);
+    double v;
+    unsigned int u;
+    if(element->QueryAttribute("radius", &v) == XML_SUCCESS) params.radius = Scalar(v);
+    if(element->QueryAttribute("velocity", &v) == XML_SUCCESS) params.velocity = Scalar(v);
+    if(element->QueryAttribute("temperature", &v) == XML_SUCCESS) params.temperature = Scalar(v);
+    if(element->QueryAttribute("extinction", &v) == XML_SUCCESS) params.extinction = Scalar(v);
+    if(element->QueryAttribute("stratification", &v) == XML_SUCCESS) params.stratification = Scalar(v);
+    if(element->QueryAttribute("entrainment", &v) == XML_SUCCESS) params.entrainment = Scalar(v);
+    if(element->QueryAttribute("puff_rate", &v) == XML_SUCCESS) params.puffRate = Scalar(v);
+    if(element->QueryAttribute("max_puffs", &u) == XML_SUCCESS) params.maxPuffs = u;
+    if(element->QueryAttribute("seed", &u) == XML_SUCCESS) params.seed = u;
+    const char* albedo = nullptr;
+    if(element->QueryStringAttribute("albedo", &albedo) == XML_SUCCESS)
+    {
+        float r, g, b;
+        if(sscanf(albedo, "%f %f %f", &r, &g, &b) != 3)
+        {
+            log.Print(MessageType::ERROR, "Albedo of smoke source '%s' not properly defined (r g b, 0-1)!", name);
+            return false;
+        }
+        params.albedo = glm::vec3(r, g, b);
+    }
+    if(params.radius <= Scalar(0) || params.velocity <= Scalar(0))
+    {
+        log.Print(MessageType::ERROR, "Smoke source '%s' needs positive 'radius' and 'velocity'!", name);
+        return false;
+    }
+    Scalar rhoWater = sm_->GetOcean()->GetLiquid().density;
+    if(OpenGLSmokeSource::VentFluidDensity((GLfloat)params.temperature) >= (GLfloat)rhoWater)
+        log.Print(MessageType::WARNING, "Fluid of smoke source '%s' is not lighter than water (%1.0lf degC): a jet without buoyancy.", name, (double)params.temperature);
+
+    log.Print(MessageType::INFO, "Smoke source '%s': %s smoker, orifice radius %1.2lf m, %1.2lf m/s, %1.0lf degC.",
+              name, type == SmokeType::BLACK ? "black" : "white", (double)params.radius, (double)params.velocity, (double)params.temperature);
+    sm_->GetOcean()->AddSmokeSource(name, origin, params);
     return true;
 }
 

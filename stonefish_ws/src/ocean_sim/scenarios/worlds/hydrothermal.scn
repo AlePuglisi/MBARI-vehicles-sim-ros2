@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		WORLD: hydrothermal
+		Sand floor at ~8 m with hydrothermal features (visual effects, they exert no forces):
+		- a shallow gas seep (streams of CO2 bubbles from the sand, like Milos),
+		- a black smoker chimney and a white smoker mound (buoyant mineral plumes).
+		A weak current (3 cm/s) bends the plumes and the bubble streams.
+		Robot-free: the robot is added at launch time (ocean_sim/launch/ocean_sim.launch.py).
+		Requires the stonefish_lib in this repository (bubble and smoke sources).
+	-->
+
+	<!--   Define environment state (water type, currents, atmosphere, ...)   -->
+	<environment>
+		<ned latitude="36.6929" longitude="24.5153"/>
+
+		<ocean>
+			<water density="1028.0" jerlov="0.2"/>
+			<!-- static: waves keep their place and only rise and fall (oscillation 0..1, 0 = frozen) -->
+			<waves height="0.0" motion="static" oscillation="0.25"/>
+			<particles enabled="true"/>
+			<current type="uniform">
+				<velocity xyz="0.03 0.0 0.0"/>
+			</current>
+		</ocean>
+
+		<atmosphere>
+			<sun azimuth="30.0" elevation="60.0"/>
+		</atmosphere>
+	</environment>
+
+	<!--   Shared materials table + base looks (exactly once per simulation)   -->
+	<include file="$(find ocean_sim)/scenarios/common/materials.scn"/>
+	<include file="$(find ocean_sim)/scenarios/common/looks.scn"/>
+	<include file="$(find ocean_sim)/scenarios/common/semantic_classes.scn"/>
+
+	<!--   Seafloor   -->
+	<include file="$(find ocean_sim)/scenarios/objects/sand_floor.scn"/>
+
+	<!--   Hydrothermal features (positions on the floor surface of sand_floor)   -->
+	<include file="$(find ocean_sim)/scenarios/objects/gas_seep.scn">
+		<arg name="name" value="MilosSeep"/>
+		<arg name="position" value="0.0 0.0 8.05"/>
+	</include>
+
+	<include file="$(find ocean_sim)/scenarios/objects/black_smoker.scn">
+		<arg name="name" value="BlackSmoker"/>
+		<arg name="x" value="3.0"/>
+		<arg name="y" value="-1.5"/>
+		<arg name="floor" value="8.0"/>
+	</include>
+
+	<include file="$(find ocean_sim)/scenarios/objects/white_smoker.scn">
+		<arg name="name" value="WhiteSmoker"/>
+		<arg name="x" value="-2.5"/>
+		<arg name="y" value="2.0"/>
+		<arg name="floor" value="8.15"/>
+	</include>
+
+</scenario>

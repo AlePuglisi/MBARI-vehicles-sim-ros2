@@ -644,14 +644,35 @@ The channels of the confidences correspond to the background and all classes pre
 -  ``scale``: the spatial scale of the errors (size of the noise blobs) in pixels, default 1/16 of the horizontal resolution
 -  ``boundary``: the width of the uncertain region around class boundaries at full uncertainty, in pixels, default 1/40 of the horizontal resolution
 -  ``rate``: the rate at which the errors change in time [Hz], default 1 (0 freezes them in the image)
+-  ``confusion``: whether whole objects can be predicted as another class, following the confusion table (see below), default true
 
-The confidences are the softmax of logits computed for each class as :math:`6 s_c + 3 u n_c`, where :math:`u` is the uncertainty, :math:`s_c` is the fraction of the class within a disk of radius :math:`u` × ``boundary`` around the pixel (blurring the ground truth, so that the confidence drops and errors appear near the boundaries, and thin objects can be missed) and :math:`n_c` is a smooth noise of unit variance, independent for each class (producing blobs of wrong classes). Suspended particles are not labelled (the objects behind them are). The image displayed in the simulator window is the predicted mask.
+Real segmentation networks often mislabel whole objects, not only pixels: a sponge may be segmented correctly, but as a coral. This is simulated with a table of ordered confusions between classes, defined like the friction table of the materials, inside a ``<semantic_classes>`` block. Each entry gives the probability that an object of the class ``class`` is predicted as the class ``as`` (by ID or name); the confusion of ``sponge`` as ``coral`` is independent of the confusion of ``coral`` as ``sponge``. The probabilities of one class should sum to at most 1 (the rest is the probability of a correct prediction; with a larger sum the last entries are cut, with a warning). Confusion as the background (ID 0) simulates missed objects.
+
+.. code-block:: xml
+
+    <semantic_classes>
+        <class id="1" name="coral" rgb="255 127 80"/>
+        <class id="2" name="sponge" rgb="255 255 0"/>
+        <confusion_table>
+            <confusion class="sponge" as="coral" probability="0.3"/>
+            <confusion class="coral" as="background" probability="0.05"/>
+        </confusion_table>
+    </semantic_classes>
+
+.. code-block:: cpp
+
+    DefineSemanticConfusion(2, 1, 0.3); //In SimulationManager::BuildScenario()
+    DefineSemanticConfusion(1, 0, 0.05);
+
+The class predicted for each object (the whole mask of a body, a robot or a compound body) is drawn independently for every object and camera, and drawn again at the ``rate`` of the errors, with a different phase for each object (with a zero rate it is drawn once, so the probability becomes the fraction of objects that are confused). The confused mask replaces the ground truth in the computation of the confidences described below, while the true class keeps a part of the confidence, so that, with some uncertainty, parts of a confused object can still be predicted correctly. Without uncertainty the predicted mask of a confused object is entirely of the confused class. When the classes of the channels are taken from the scene, the classes that the visible objects can be confused with are added to the channels. The ground truth mask is never affected.
+
+The confidences are the softmax of logits computed for each class as :math:`6 (0.75 s_c + 0.25 g_c) + 3 u n_c`, where :math:`u` is the uncertainty, :math:`s_c` is the fraction of the class within a disk of radius :math:`u` × ``boundary`` around the pixel in the mask of the predicted object classes (equal to the ground truth without confusion; blurring the mask, so that the confidence drops and errors appear near the boundaries, and thin objects can be missed), :math:`g_c` is 1 for the true class of the pixel and 0 otherwise, and :math:`n_c` is a smooth noise of unit variance, independent for each class (producing blobs of wrong classes). Suspended particles, gas bubbles and smoke plumes are not labelled (the objects behind them are). The image displayed in the simulator window is the predicted mask.
 
 .. code-block:: xml
 
     <sensor name="SemCam" rate="5.0" type="semantic">
         <specs resolution_x="800" resolution_y="600" horizontal_fov="60.0"/>
-        <noise uncertainty="0.3" scale="50.0" boundary="20.0" rate="1.0"/>
+        <noise uncertainty="0.3" scale="50.0" boundary="20.0" rate="1.0" confusion="true"/>
         <classes ids="0 rock coral 3"/>
         <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
         <link name="Link1"/>
@@ -664,6 +685,7 @@ The confidences are the softmax of logits computed for each class as :math:`6 s_
     std::unique_ptr<sf::SemanticCamera> cam = std::make_unique<sf::SemanticCamera>("SemCam", 800, 600, sf::Scalar(60.0), 5.0);
     cam->SetUncertainty(0.3);
     cam->SetNoiseParameters(50.0, 20.0, 1.0);
+    cam->SetConfusion(true);
     cam->SetClasses({0, 1, 2, 3});
     robot->AddVisionSensor(std::move(cam), "Link1", sf::I4());
 

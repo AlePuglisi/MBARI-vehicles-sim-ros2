@@ -17,16 +17,21 @@
 
 /*
     Simulated output of a semantic segmentation network.
-    From the ground truth class mask it computes, for every pixel, the per-class confidences
-    (softmax of noisy logits) and their argmax, plus the color masks of the ground truth and of the prediction.
+    From the ground truth class mask and the mask of the classes predicted for whole objects
+    (equal to the ground truth unless an object is confused with another class, see the confusion table),
+    it computes, for every pixel, the per-class confidences (softmax of noisy logits) and their argmax,
+    plus the color masks of the ground truth and of the prediction.
 
-    logit_c = K * s_c + sigma * n_c
-    - s_c: fraction of class c in a disk around the pixel (radius = uncertainty * boundary):
-      blurs the ground truth, so that the confidence drops and errors appear near the class boundaries,
+    logit_c = K * ((1 - T) * s_c + T * g_c) + sigma * n_c
+    - s_c: fraction of class c in a disk around the pixel (radius = uncertainty * boundary) of the object mask:
+      blurs the mask, so that the confidence drops and errors appear near the class boundaries,
+    - g_c: 1 for the ground truth class of the pixel, 0 otherwise: a confused object keeps some confidence
+      in its true class (without confusion the two terms are equal),
     - n_c: smooth noise (2 octaves of value noise, unit variance), independent for every class,
       with a spatial scale of 'noiseScale' pixels, evolving in time at 'noiseRate' Hz,
-    - sigma = 3 * uncertainty, K = 6.
-    With zero uncertainty the prediction is equal to the ground truth.
+    - sigma = 3 * uncertainty, K = 6, T = 0.25.
+    With zero uncertainty the prediction is equal to the object mask (the ground truth without confusion).
+    The input masks come from the renderer (row 0 = bottom of the image), the outputs have row 0 = top of the image.
 */
 
 #version 430
@@ -34,6 +39,7 @@
 #define MAX_CLASSES 64
 #define CONFIDENCE_GAIN 6.0
 #define NOISE_GAIN 3.0
+#define TRUE_CLASS_WEIGHT 0.25
 #define BOUNDARY_SAMPLES 16
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
@@ -41,13 +47,15 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 layout(r16ui, binding = 0) uniform writeonly uimage2D imgPred;
 layout(rgba8, binding = 1) uniform writeonly image2D imgGTColor;
 layout(rgba8, binding = 2) uniform writeonly image2D imgPredColor;
+layout(r16ui, binding = 3) uniform writeonly uimage2D imgGT;
 
 layout(std430) writeonly buffer Confidence
 {
     float conf[];  // [row][column][channel], row 0 = top of the image
 };
 
-uniform usampler2D texGT;       // ground truth class ids (row 0 = top of the image)
+uniform usampler2D texGT;       // ground truth class ids (row 0 = bottom of the image)
+uniform usampler2D texPredBase; // class ids predicted for whole objects, after confusion (row 0 = bottom of the image)
 uniform usampler2D texChannel;  // 256x256: class id -> channel + 1 (0 = not a channel)
 uniform usampler2D texClasses;  // MAX_CLASSESx1: channel -> class id
 uniform sampler2D texPalette;   // 256x256: class id -> color
@@ -96,9 +104,10 @@ float noise(vec2 pix, uint c) // ~unit variance
     return n * 2.42;
 }
 
-uint classAt(ivec2 pix, ivec2 size)
+uint classAt(usampler2D tex, ivec2 pix, ivec2 size) // pix with row 0 = top of the image
 {
-    return texelFetch(texGT, clamp(pix, ivec2(0), size - 1), 0).r;
+    pix = clamp(pix, ivec2(0), size - 1);
+    return texelFetch(tex, ivec2(pix.x, size.y - 1 - pix.y), 0).r;
 }
 
 uint channelOf(uint id) // channel + 1, 0 = not a channel
@@ -119,10 +128,12 @@ void main()
         return;
 
     uint n = min(nClasses, uint(MAX_CLASSES));
-    uint gt = classAt(pix, size);
+    uint gt = classAt(texGT, pix, size);
+    uint obj = classAt(texPredBase, pix, size);
+    imageStore(imgGT, pix, uvec4(gt));
     imageStore(imgGTColor, pix, colorOf(gt));
 
-    // Soft ground truth: class fractions in a disk around the pixel
+    // Soft object mask: class fractions in a disk around the pixel
     float s[MAX_CLASSES];
     for(uint c = 0u; c < n; ++c)
         s[c] = 0.0;
@@ -131,21 +142,25 @@ void main()
     {
         const float goldenAngle = 2.39996323;
         float w = 1.0 / float(BOUNDARY_SAMPLES + 1);
-        uint ch = channelOf(gt);
+        uint ch = channelOf(obj);
         if(ch > 0u) s[ch - 1u] += w;
         for(int k = 0; k < BOUNDARY_SAMPLES; ++k)
         {
             float rk = r * sqrt((float(k) + 0.5) / float(BOUNDARY_SAMPLES));
             float ak = float(k) * goldenAngle;
-            ch = channelOf(classAt(pix + ivec2(round(rk * vec2(cos(ak), sin(ak)))), size));
+            ch = channelOf(classAt(texPredBase, pix + ivec2(round(rk * vec2(cos(ak), sin(ak)))), size));
             if(ch > 0u) s[ch - 1u] += w;
         }
     }
     else
     {
-        uint ch = channelOf(gt);
+        uint ch = channelOf(obj);
         if(ch > 0u) s[ch - 1u] = 1.0;
     }
+    for(uint c = 0u; c < n; ++c)
+        s[c] *= 1.0 - TRUE_CLASS_WEIGHT;
+    uint gtCh = channelOf(gt);
+    if(gtCh > 0u) s[gtCh - 1u] += TRUE_CLASS_WEIGHT;
 
     // Noisy logits -> softmax confidences -> argmax
     float sigma = NOISE_GAIN * uncertainty;

@@ -129,6 +129,15 @@ namespace sf
          */
         void SetNoiseParameters(Scalar scale, Scalar boundary, Scalar rate);
 
+        //! A method to enable the confusion of whole objects between classes (defined with SimulationManager::DefineSemanticConfusion).
+        /*!
+         \param enabled a flag indicating if objects can be predicted as another class (default: true)
+         */
+        void SetConfusion(bool enabled);
+
+        //! A method informing if objects can be predicted as another class.
+        bool GetConfusion() const;
+
         //! A method returning the type of the vision sensor.
         VisionSensorType GetVisionSensorType() const override;
 
@@ -158,6 +167,7 @@ namespace sf
         GLfloat noiseScale_;
         GLfloat boundary_;
         GLfloat noiseRate_;
+        bool confusion_;
         std::function<void(SemanticCamera*)> newDataCallback_;
     };
 }

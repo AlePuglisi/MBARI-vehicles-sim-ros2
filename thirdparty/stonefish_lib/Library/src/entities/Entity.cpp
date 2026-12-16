@@ -37,6 +37,7 @@ Entity::Entity(std::string_view uniqueName)
     name_ = SimulationApp::GetApp()->GetSimulationManager()->GetNameManager()->AddName(uniqueName);
     renderable_ = true;
     semanticClass_ = 0;
+    instanceKey_ = HashName(name_);
 }
 
 Entity::~Entity()
@@ -63,6 +64,27 @@ void Entity::SetSemanticClass(unsigned short classId)
 unsigned short Entity::GetSemanticClass() const
 {
     return semanticClass_;
+}
+
+void Entity::SetInstanceKey(unsigned int key)
+{
+    instanceKey_ = key;
+}
+
+unsigned int Entity::GetInstanceKey() const
+{
+    return instanceKey_;
+}
+
+unsigned int Entity::HashName(std::string_view name)
+{
+    unsigned int h = 2166136261u;
+    for(char c : name)
+    {
+        h ^= (unsigned char)c;
+        h *= 16777619u;
+    }
+    return h;
 }
 
 const std::string& Entity::GetName() const

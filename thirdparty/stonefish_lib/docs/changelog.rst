@@ -22,6 +22,9 @@ The changelog of the library code is presented below. **Breaking changes** were 
 - The wave spectrum is now reproducible (same random phases on every generation)
 - Implemented a semantic camera (``type="semantic"``): class masks instead of instance masks, with simulated segmentation network output (noisy per-class confidences and their argmax, adjustable uncertainty)
 - Added semantic classes of objects (``<semantic class="..."/>``, ``Entity::SetSemanticClass``) and a table of class names and colors (``<semantic_classes>``, ``SimulationManager::DefineSemanticClass``)
+- Added the confusion of whole objects between semantic classes (``<confusion_table>`` in ``<semantic_classes>``, ``SimulationManager::DefineSemanticConfusion``, ``<noise confusion="..."/>``, ``SemanticCamera::SetConfusion``)
+- Implemented gas seeps (``<bubble_source>``, ``Ocean::AddBubbleSource``): physically based streams of bubbles (terminal velocity, expansion, dissolution, path instability, oblate shape, ray-traced Fresnel optics)
+- Implemented hydrothermal vents (``<smoke_source type="black|white">``, ``Ocean::AddSmokeSource``): buoyant plumes of smoke following the integral plume model, bent by currents, with self-shadowing
 - Significantly improved the speed of loading OBJ files
 - Replaced OpenMP parallelization with a proper implementation of a thread pool
 - Added support for glueing dynamic bodies to robot links

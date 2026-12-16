@@ -105,6 +105,7 @@ std::vector<Renderable> StaticEntity::Render()
         item.materialName = mat_.name;
         item.objectId = phyObjectId_;
         item.classId = GetSemanticClass();
+        item.instanceKey = GetInstanceKey();
         item.lookId = dm_ == DisplayMode::GRAPHICAL ? lookId_ : -1;
         item.model = glMatrixFromTransform(trans);
         items.push_back(item);

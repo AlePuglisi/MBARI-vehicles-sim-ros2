@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<scenario>
+	<!--
+		Shallow hydrothermal gas seep (like Paleochori Bay, Milos, 5-15 m deep): CO2-rich gas escaping through
+		the sand as many vertical streams of millimetre bubbles. Include with the center of the seep on the floor:
+			<include file="$(find ocean_sim)/scenarios/objects/gas_seep.scn">
+				<arg name="name" value="Seep"/>
+				<arg name="position" value="0.0 0.0 8.05"/>
+			</include>
+		rate: bubbles per second of one stream; radius: radius of the seep area [m]; streams: number of vents;
+		bubble_radius: mean bubble radius when released [m]; dissolution: shrinking of CO2 bubbles [m/s].
+		Requires the stonefish_lib in this repository (<bubble_source> is ignored by other builds).
+	-->
+	<bubble_source name="$(arg name)" rate="12.0" radius="0.5" streams="14" bubble_radius="0.0025" radius_spread="0.3"
+	               variability="0.4" dissolution="0.00002" turbulence="0.01">
+		<world_transform xyz="$(arg position)" rpy="0.0 0.0 0.0"/>
+	</bubble_source>
+</scenario>
